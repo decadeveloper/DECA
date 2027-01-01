@@ -123,3 +123,6 @@ See docs/STAGE6.md. Migration 0018. Chat UI `src/components/chat/*` (logic in `s
 
 ## Stage 7: payments
 See docs/STAGE7.md. Migration 0019. All provider calls and the secret key are used only from `src/server/payments/service.ts`; screens are `src/components/payments`, `/account/payments`, `/workspace/earnings`, `/admin/payments`.
+
+## Stage 8: admin dashboard
+See docs/STAGE8.md. Migration 0020. Reads `src/server/admin/console.ts`, actions `src/server/admin/console-actions.ts`, problem cases `src/server/cases`. Every rule is enforced again in the database.

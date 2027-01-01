@@ -39,7 +39,10 @@ Do these on a **dev** Supabase project first.
 5. **Storage** (Dashboard, Storage): confirm four buckets exist: `public-media` (public), `verification-documents`, `message-attachments`, `dispute-evidence` (all private). The check script verifies limits and policies. Do not add dashboard policies by hand.
 6. **First super admin:** register normally in the app, confirm the email, then in the SQL Editor:
    ```sql
+   begin;
+   select set_config('request.jwt.claims', '{"role":"service_role"}', true);
    update public.profiles set role = 'super_admin' where email = 'you@example.com';
+   commit;
    ```
    Roles can never be set from the app.
 7. **Vercel:** set the variables above and redeploy. Keep Deployment Protection on while testing.

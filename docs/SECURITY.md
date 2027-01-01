@@ -53,3 +53,10 @@ Status: Stage 1 foundation after review. Controls below are implemented in migra
 - Live keys are refused by the app, and live payments are refused by the database, until both switches are turned on deliberately.
 - Webhook bodies are stored without card, name or email details. Bank account numbers are passed to Paystack and never stored: only the last 4 digits are.
 - Two open risks: payouts are calculated but not sent, and the integration has been exercised against a stand-in for Paystack, not Paystack itself.
+
+## Stage 8 additions
+- Only a super admin can change an administrator's role or status, including by direct database calls. Before this, any admin could demote a super admin.
+- Opening a verification document or a private chat from the admin screens is logged. An administrator using the database API directly could still read these tables without a log entry, because the earlier read policies were kept.
+- A suspended account can no longer send messages, move bookings or open cases with a sign-in that has not expired.
+- Direct inserts into `dispute_evidence` were removed; `reply_dispute` checks each file.
+- **Still open: two-step sign-in (MFA) for administrators.** Planned for Stage 9. Until then, use long, unique passwords for admin accounts.

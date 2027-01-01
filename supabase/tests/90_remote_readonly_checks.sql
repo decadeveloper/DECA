@@ -73,6 +73,10 @@ select * from (
          not public.live_payments_enabled()
   union all select 'Stage 7: signed-in users cannot write payments, refunds or bank accounts',
          not (has_table_privilege('authenticated','public.payment_transactions','insert,update,delete') or has_table_privilege('authenticated','public.refunds','insert,update,delete') or has_table_privilege('authenticated','public.payout_accounts','insert,update,delete'))
+  union all select 'Stage 8: admin functions exist and visitors cannot call them',
+         to_regprocedure('public.admin_stats(date,date)') is not null and not (has_function_privilege('anon','public.admin_stats(date,date)','execute') or has_function_privilege('anon','public.admin_open_chat(uuid,text)','execute') or has_function_privilege('authenticated','public._log(text,text,text,jsonb)','execute'))
+  union all select 'Stage 8: case messages, reports and the activity log cannot be written directly',
+         not (has_table_privilege('authenticated','public.dispute_messages','insert,update,delete') or has_table_privilege('authenticated','public.conversation_reports','insert,update,delete') or has_table_privilege('authenticated','public.admin_audit_logs','insert,update,delete'))
   union all select 'reference data seeded (18 categories, 37+ locations, baseline requirements)',
          (select count(*) from public.service_categories) >= 18 and (select count(*) from public.locations) >= 38 and (select count(*) from public.verification_requirements where category_id is null) >= 2
   union all select 'policies configured with a version',

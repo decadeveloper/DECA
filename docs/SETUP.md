@@ -23,7 +23,10 @@ Run both in one `psql` invocation as shown. Creates six `[DEMO]` professionals w
 ## First super admin
 Sign up normally, then in the Supabase SQL editor (service role context):
 ```sql
+begin;
+select set_config('request.jwt.claims', '{"role":"service_role"}', true);
 update public.profiles set role = 'super_admin' where email = 'you@example.com';
+commit;
 ```
 Roles can never be self-assigned from the app.
 
