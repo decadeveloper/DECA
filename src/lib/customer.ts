@@ -30,6 +30,7 @@ export function customerActions(status: BookingStatus, o: { quoteStatus?: string
   return {
     approveOrReject: status === "awaiting_approval" && o.quoteStatus === "sent",
     cancel: ["quotation_requested", "awaiting_approval", "confirmed", "awaiting_payment", "scheduled"].includes(status),
+    requestChange: ["confirmed", "awaiting_payment", "scheduled", "in_progress"].includes(status),
     confirmCompletion: status === "awaiting_customer_confirmation",
     reportProblem: ["payment_secured", "scheduled", "in_progress", "awaiting_customer_confirmation", "completed"].includes(status) && !o.hasDispute,
     review: status === "completed" && !o.hasReview,
@@ -49,14 +50,24 @@ export function progress(status: BookingStatus): { steps: string[]; current: num
   return { steps: STEPS.map((s) => s.label), current: STEPS.findIndex((s) => s.statuses.includes(status)) };
 }
 
-const ACTOR: Record<string, string> = { customer: "You", professional: "The professional", admin: "DECA", system: "DECA" };
+const ACTOR = {
+  customer: { customer: "You", professional: "The professional", admin: "DECA", system: "DECA" },
+  professional: { customer: "The customer", professional: "You", admin: "DECA", system: "DECA" },
+} as const;
 const TO: Record<string, string> = {
   quotation_requested: "asked for a quotation", quotation_sent: "sent a quotation", awaiting_approval: "quotation is waiting for your decision", confirmed: "approved the quotation",
   awaiting_payment: "payment is awaited", payment_secured: "payment was secured", scheduled: "scheduled the job", in_progress: "started the job",
   awaiting_customer_confirmation: "marked the job ready for your confirmation", completed: "confirmed the job is complete", cancelled: "cancelled", disputed: "reported a problem", refunded: "refunded",
 };
-export function describeBookingEvent(e: { actor_role: string; to_status: string; note?: string | null }): string {
-  const who = ACTOR[e.actor_role] ?? "DECA";
+export function describeBookingEvent(e: { actor_role: string; to_status: string; from_status?: string | null; note?: string | null }, viewer: "customer" | "professional" = "customer"): string {
+  const who = (ACTOR[viewer] as Record<string, string>)[e.actor_role] ?? "DECA";
+  if (e.to_status === "quotation_requested") {
+    if (e.actor_role === "system") return "The quotation was withdrawn so it could be changed";
+    if (e.from_status) return `${who} declined the quotation${e.note ? `. ${e.note}` : ""}`;
+    if (e.actor_role === "professional") return `${who} opened this job from the chat`;
+  }
+  if (e.to_status === "in_progress" && e.from_status === "awaiting_customer_confirmation") return `${who} said the job is not finished yet${e.note ? `. ${e.note}` : ""}`;
+  if (e.to_status === "awaiting_approval" && viewer === "professional") return "Update: waiting for the customer to decide";
   const sys = e.actor_role === "system";
   const what = TO[e.to_status] ?? e.to_status.replace(/_/g, " ");
   const base = sys ? `Update: ${what}` : `${who} ${what}`;

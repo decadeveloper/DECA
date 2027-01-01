@@ -8,7 +8,7 @@ import { formatMoney } from "@/lib/money";
 import { cn } from "@/lib/utils";
 import type { BookingDetail, BookingRow } from "@/server/customer/queries";
 
-export const when = (iso: string | null | undefined, time = false) => (iso ? new Date(iso).toLocaleString("en-NG", time ? { dateStyle: "medium", timeStyle: "short" } : { dateStyle: "medium" }) : "");
+export const when = (iso: string | null | undefined, time = false) => (iso ? new Date(iso).toLocaleString("en-NG", { timeZone: "Africa/Lagos", dateStyle: "medium", ...(time ? { timeStyle: "short" as const } : {}) }) : "");
 
 export function BookingCard({ b }: { b: BookingRow }) {
   return (
@@ -39,22 +39,23 @@ export function ProgressBar({ status }: { status: BookingStatus }) {
 }
 
 const KIND: Record<string, string> = { labour: "Labour", material: "Materials", additional: "Additional charges", discount: "Discount" };
-export function QuoteView({ q }: { q: NonNullable<BookingDetail["quotation"]> }) {
+const ORDER = ["labour", "material", "additional", "discount"];
+export function QuoteView({ q, professional }: { q: NonNullable<BookingDetail["quotation"]>; professional?: boolean }) {
   return (
     <section aria-labelledby="quote" className="rounded-card bg-surface p-5 shadow-soft md:p-6">
       <div className="flex flex-wrap items-baseline justify-between gap-2"><h2 id="quote" className="text-xl font-extrabold">Quotation {q.number}</h2><span className="text-sm text-ink-muted">{q.sent_at ? `Sent ${when(q.sent_at)}` : ""}{q.valid_until ? ` · valid until ${when(q.valid_until)}` : ""}</span></div>
       {q.scope_of_work && <p className="mt-3 whitespace-pre-line text-sm">{q.scope_of_work}</p>}
       <table className="mt-4 w-full text-left text-sm"><caption className="sr-only">Itemised quotation</caption>
         <thead className="text-ink-muted"><tr><th className="py-2 font-bold">Item</th><th className="py-2 text-right font-bold">Qty</th><th className="py-2 text-right font-bold">Amount</th></tr></thead>
-        <tbody className="divide-y divide-line">{q.items.map((i, n) => <tr key={n}><td className="py-2"><span className="block">{i.description}</span><span className="text-xs text-ink-muted">{KIND[i.kind] ?? i.kind}</span></td><td className="py-2 text-right">{i.quantity}</td><td className="py-2 text-right">{i.kind === "discount" ? "-" : ""}{formatMoney(i.amount_minor, q.currency)}</td></tr>)}</tbody>
+        <tbody className="divide-y divide-line">{[...q.items].sort((a, b) => ORDER.indexOf(a.kind) - ORDER.indexOf(b.kind)).map((i, n) => <tr key={n}><td className="py-2"><span className="block">{i.description}</span><span className="text-xs text-ink-muted">{KIND[i.kind] ?? i.kind}</span></td><td className="py-2 text-right">{i.quantity}</td><td className="py-2 text-right">{i.kind === "discount" ? "-" : ""}{formatMoney(i.amount_minor, q.currency)}</td></tr>)}</tbody>
         <tfoot><tr className="border-t-2 border-line text-base font-extrabold"><td className="py-3" colSpan={2}>Total</td><td className="py-3 text-right text-forest">{formatMoney(q.total_minor, q.currency)}</td></tr></tfoot></table>
       <dl className="mt-3 grid gap-1 text-sm sm:grid-cols-2">{q.estimated_completion_on && <div><dt className="inline font-bold text-ink-muted">Estimated completion: </dt><dd className="inline">{when(q.estimated_completion_on)}</dd></div>}{q.proposed_start && <div><dt className="inline font-bold text-ink-muted">Proposed start: </dt><dd className="inline">{when(q.proposed_start, true)}</dd></div>}</dl>
       {q.terms && <p className="mt-3 text-xs text-ink-muted"><b>Terms:</b> {q.terms}</p>}
-      <p className="mt-3 text-xs text-ink-muted">Approving agrees the scope and amount above. Changes later need your consent.</p>
+      {!professional && <p className="mt-3 text-xs text-ink-muted">Approving agrees the scope and amount above. Changes later need your consent.</p>}
     </section>
   );
 }
 
-export function Timeline({ events }: { events: BookingDetail["events"] }) {
-  return <ol className="space-y-3 border-l-2 border-mint pl-5">{[...events].reverse().map((e, i) => <li key={i} className="relative"><span aria-hidden="true" className="absolute -left-[1.6rem] top-1.5 h-3 w-3 rounded-full bg-forest" /><p className="font-semibold">{describeBookingEvent(e)}</p><p className="text-xs text-ink-muted">{when(e.created_at, true)}</p></li>)}</ol>;
+export function Timeline({ events, viewer }: { events: BookingDetail["events"]; viewer?: "customer" | "professional" }) {
+  return <ol className="space-y-3 border-l-2 border-mint pl-5">{[...events].reverse().map((e, i) => <li key={i} className="relative"><span aria-hidden="true" className="absolute -left-[1.6rem] top-1.5 h-3 w-3 rounded-full bg-forest" /><p className="font-semibold">{describeBookingEvent(e, viewer)}</p><p className="text-xs text-ink-muted">{when(e.created_at, true)}</p></li>)}</ol>;
 }

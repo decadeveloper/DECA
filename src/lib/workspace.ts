@@ -10,6 +10,7 @@ export const WORKSPACE_NAV = [
   { key: "earnings", label: "Earnings", href: "/workspace/earnings" },
   { key: "profile", label: "Profile", href: "/workspace/profile" },
   { key: "services", label: "Services", href: "/workspace/services" },
+  { key: "reviews", label: "Reviews", href: "/workspace/reviews" },
   { key: "portfolio", label: "Portfolio", href: "/workspace/portfolio" },
   { key: "availability", label: "Availability", href: "/workspace/availability" },
   { key: "verification", label: "Verification", href: "/workspace/verification" },
@@ -45,6 +46,7 @@ export type JobAction = { to: BookingStatus; label: string; danger?: boolean };
 export function jobActionsFor(status: BookingStatus): JobAction[] {
   switch (status) {
     case "quotation_requested": return [{ to: "cancelled", label: "Decline enquiry", danger: true }];
+    case "awaiting_approval": return [{ to: "cancelled", label: "Cancel", danger: true }];
     case "confirmed": return [{ to: "scheduled", label: "Schedule job" }, { to: "cancelled", label: "Cancel", danger: true }];
     case "payment_secured": return [{ to: "scheduled", label: "Schedule job" }, { to: "in_progress", label: "Start job" }];
     case "scheduled": return [{ to: "in_progress", label: "Start job" }, { to: "cancelled", label: "Cancel", danger: true }];

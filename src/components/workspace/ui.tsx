@@ -7,4 +7,4 @@ export function Metric({ label, value, href, hint }: { label: string; value: Rea
   const body = <><p className="text-sm font-bold text-ink-muted">{label}</p><p className="mt-1 text-3xl font-extrabold text-forest">{value}</p>{hint && <p className="mt-1 text-xs text-ink-muted">{hint}</p>}</>;
   return href ? <Link href={href} className="block rounded-card bg-surface p-5 shadow-soft transition-shadow hover:shadow-lift">{body}</Link> : <div className="rounded-card bg-surface p-5 shadow-soft">{body}</div>;
 }
-export const when = (iso: string | null | undefined) => (iso ? new Date(iso).toLocaleDateString("en-NG", { dateStyle: "medium" }) : "");
+export const when = (iso: string | null | undefined) => (iso ? new Date(iso).toLocaleDateString("en-NG", { dateStyle: "medium", timeZone: "Africa/Lagos" }) : "");

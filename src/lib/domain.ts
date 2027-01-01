@@ -12,7 +12,7 @@ export const VERIFICATION_LABEL: Record<VerificationStatus, string> = {
 export const BOOKING_LABEL: Record<BookingStatus, string> = {
   pending: "Pending", quotation_requested: "Quotation requested", quotation_sent: "Quotation sent", awaiting_approval: "Awaiting approval",
   confirmed: "Confirmed", awaiting_payment: "Awaiting payment", payment_secured: "Payment secured", scheduled: "Scheduled",
-  in_progress: "In progress", awaiting_customer_confirmation: "Awaiting your confirmation", completed: "Completed",
+  in_progress: "In progress", awaiting_customer_confirmation: "Awaiting confirmation", completed: "Completed",
   cancelled: "Cancelled", disputed: "Disputed", refunded: "Refunded",
 };
 /** Where each role lands after sign-in. */
