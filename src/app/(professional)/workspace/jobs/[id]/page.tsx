@@ -13,6 +13,8 @@ import { JOB_NOTE_STATUSES, jobActionsFor } from "@/lib/workspace";
 import { finishJob, postUpdate, scheduleJob, withdrawQuotation } from "@/server/jobs/actions";
 import { getJobExtras, markBookingSeen } from "@/server/jobs/queries";
 import { updateJobStatus } from "@/server/workspace/actions";
+import { CasePanel } from "@/components/cases/panel";
+import { getCase } from "@/server/cases/queries";
 import { PaidStatus } from "@/components/payments/parts";
 import { getPaymentSummary } from "@/server/payments/queries";
 import { getJob, requireProfessional } from "@/server/workspace/queries";
@@ -24,7 +26,7 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
   const { user, professionalId } = await requireProfessional(); const { id } = await params;
   if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)) notFound();
   const d = await getJob(professionalId, id); if (!d) notFound();
-  const [x, money] = await Promise.all([getJobExtras(id, user.id), getPaymentSummary(id), markBookingSeen(id, user.id)]); const b = d.booking; const status = b.status as BookingStatus; const now = new Date().toISOString(); const q = d.quotation;
+  const [x, money, kase] = await Promise.all([getJobExtras(id, user.id), getPaymentSummary(id), getCase({ booking: id }), markBookingSeen(id, user.id)]); const b = d.booking; const status = b.status as BookingStatus; const now = new Date().toISOString(); const q = d.quotation;
   const actions = jobActionsFor(status); const start = status === "scheduled" || status === "payment_secured" ? actions.find((a) => a.to === "in_progress") : undefined; const cancel = actions.find((a) => a.danger);
   const canSchedule = ["confirmed", "payment_secured", "scheduled"].includes(status); const agreed = b.agreed_amount_minor == null ? null : b.agreed_amount_minor + x.approvedChangesMinor;
   return (
@@ -35,7 +37,7 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
         {status === "quotation_requested" && <Link href={`/workspace/quotations/new?booking=${b.id}`} className={`${main} text-forest ring-2 ring-inset ring-forest hover:bg-mint-100`}>{q?.status === "draft" ? "Finish quotation" : "Create quotation"}</Link>}</div>
       <ProgressBar status={status} />
       {status === "cancelled" && <p className="rounded-2xl bg-danger/10 p-4 font-semibold">Cancelled{b.cancel_reason ? `. Reason: ${b.cancel_reason}` : "."}</p>}
-      {d.dispute && <p className="rounded-2xl bg-warning/10 p-4 font-semibold">Problem reported ({d.dispute.reference}): {d.dispute.reason}. DECA is reviewing it.</p>}
+      {kase && <CasePanel c={kase} userId={user.id} side="professional" />}
       {canSchedule && <section aria-labelledby="sch" className={card}><h2 id="sch" className="text-xl font-extrabold">{status === "scheduled" ? "Change the time" : "Set the date and time"}</h2>{b.scheduled_start && <p className="mt-1 text-sm text-ink-muted">{status === "scheduled" ? "Scheduled for" : "Suggested start"}: <b className="text-ink">{when(b.scheduled_start, true)}</b></p>}
         <ActionForm action={scheduleJob} submitLabel={status === "scheduled" ? "Move the job" : "Schedule job"} secondary={status === "scheduled"} className="mt-3 space-y-4"><input type="hidden" name="id" value={b.id} /><div className="grid gap-4 sm:grid-cols-2"><label className="text-sm font-bold">Date<input name="date" type="date" required min={dayKey(now)} defaultValue={b.scheduled_start && b.scheduled_start > now ? dayKey(b.scheduled_start) : ""} className={inp} /></label><label className="text-sm font-bold">Time<input name="time" type="time" required defaultValue={b.scheduled_start ? clock(b.scheduled_start) : "09:00"} className={inp} /></label></div></ActionForm></section>}
       {start && <section className="rounded-card bg-mint-50 p-5 ring-1 ring-line"><h2 className="text-lg font-extrabold">Ready to begin?</h2><p className="mb-3 mt-1 text-sm text-ink-muted">Start the job when you begin work. The customer is told.</p><ActionForm action={updateJobStatus} submitLabel="Start job" className="space-y-3"><input type="hidden" name="id" value={b.id} /><input type="hidden" name="to" value="in_progress" /></ActionForm></section>}

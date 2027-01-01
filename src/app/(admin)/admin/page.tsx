@@ -1,5 +1,32 @@
 import Link from "next/link";
-export const metadata = { title: "Administration" };
-export default function Page() {
-  return <><h1 className="text-3xl font-extrabold">Administration</h1><p className="mt-2 text-ink-muted">The full dashboard arrives in Stage 8.</p><Link href="/admin/verification" className="mt-6 inline-flex h-12 items-center rounded-control bg-forest px-6 font-bold text-white">Verification queue</Link><Link href="/admin/payments" className="ml-3 mt-6 inline-flex h-12 items-center rounded-control px-6 font-bold text-forest ring-2 ring-inset ring-forest">Payments</Link></>;
+import { Bars, btn, Card, inp, Title } from "@/components/admin/parts";
+import { Notice } from "@/components/marketplace/notice";
+import { Metric } from "@/components/workspace/ui";
+import { dateRange, share } from "@/lib/admin";
+import { formatMoney } from "@/lib/money";
+import { getQueue, getStats } from "@/server/admin/console";
+import { requireRole } from "@/server/auth/session";
+
+export const dynamic = "force-dynamic";
+export const metadata = { title: "Overview" };
+export default async function Page({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
+  await requireRole(["admin", "super_admin"]); const { from, to } = dateRange(await searchParams);
+  const [q, s] = await Promise.all([getQueue(), getStats(from, to).catch((e) => { console.error(e); return null; })]);
+  if (!s) return <Notice title="We could not load the overview">Check that the Stage 8 database update has been run, then refresh.</Notice>;
+  const todo = q ? ([["Applications to review", "/admin/verification", q.verification], ["Problems to decide", "/admin/cases", q.cases], ["Refunds to handle", "/admin/payments", q.refunds], ["Payments that do not match", "/admin/payments?show=problem", q.payments], ["Reports to look at", "/admin/reports", q.reports]] as [string, string, number][]).filter((x) => x[2] > 0) : [];
+  const label = (at: string) => new Date(`${at}T12:00:00Z`).toLocaleDateString("en-NG", s.unit === "month" ? { month: "short", year: "numeric" } : { day: "numeric", month: "short" }); const money = (n: number) => formatMoney(n);
+  const col = (k: "requests" | "completed" | "signups" | "paid_minor") => s.series.map((x) => ({ label: label(x.at), value: Number(x[k]) })); const most = Math.max(1, ...s.categories.map((c) => c.n));
+  return (
+    <div className="space-y-8"><Title>Overview</Title>
+      {s.demo > 0 && <p className="rounded-2xl bg-warning/10 p-4 font-semibold">{s.demo} of the professionals are demonstration profiles marked [DEMO]. They are counted below.</p>}
+      <section aria-labelledby="todo"><h2 id="todo" className="mb-3 text-xl font-extrabold">Needs your attention</h2>{todo.length === 0 ? <p className="rounded-2xl bg-mint-50 p-4 font-semibold">Nothing is waiting.</p> : <ul className="grid gap-2 sm:grid-cols-2">{todo.map(([t, h, n]) => <li key={t}><Link href={h} className="flex items-center justify-between rounded-2xl bg-warning/10 px-4 py-3 font-bold hover:bg-warning/20"><span>{t}</span><span className="rounded-control bg-warning px-3 py-0.5 text-white">{n}</span></Link></li>)}</ul>}</section>
+      <section aria-labelledby="now"><h2 id="now" className="mb-3 text-xl font-extrabold">Right now</h2><div className="grid grid-cols-2 gap-4 xl:grid-cols-4"><Metric label="Customers" value={s.customers} href="/admin/people" /><Metric label="Professionals" value={s.professionals} hint={`${s.approved} approved`} href="/admin/people?role=professional" /><Metric label="Active bookings" value={s.active_bookings} href="/admin/bookings?status=active" /><Metric label="Owed to professionals" value={money(s.owed_minor)} hint="Payouts are not sent yet" href="/admin/payments" /></div></section>
+      <form className="grid grid-cols-2 items-end gap-3 sm:flex"><label className="min-w-0 text-sm font-bold">From<input type="date" name="from" defaultValue={from} className={inp} /></label><label className="min-w-0 text-sm font-bold">To<input type="date" name="to" defaultValue={to} className={inp} /></label><button className={`${btn} col-span-2`}>Show these dates</button></form>
+      {s.test_money && <p className="rounded-2xl bg-warning/10 p-4 font-semibold">The money below includes test payments. It is not real income.</p>}
+      <section aria-label="Totals for these dates" className="grid grid-cols-2 gap-4 xl:grid-cols-4"><Metric label="Paid by customers" value={money(s.paid_minor)} /><Metric label="DECA commission" value={money(s.commission_minor)} hint={s.fee_minor ? `Plus ${money(s.fee_minor)} in service fees` : undefined} /><Metric label="Refunded" value={money(s.refunded_minor)} /><Metric label="New sign-ups" value={s.new_customers + s.new_professionals} hint={`${s.new_customers} customers, ${s.new_professionals} professionals`} /><Metric label="Requests" value={s.requests} /><Metric label="Jobs completed" value={s.completed} /><Metric label="Cancelled" value={s.cancelled} /><Metric label="Problems reported" value={s.cases} /></section>
+      <section aria-label={`Charts by ${s.unit}`} className="grid gap-4 md:grid-cols-2"><Bars title={`Requests by ${s.unit}`} rows={col("requests")} /><Bars title={`Jobs completed by ${s.unit}`} rows={col("completed")} /><Bars title={`Paid by customers by ${s.unit}`} rows={col("paid_minor")} format={money} /><Bars title={`Sign-ups by ${s.unit}`} rows={col("signups")} /></section>
+      <div className="grid gap-4 md:grid-cols-2"><Card id="how" title="How requests turn into jobs"><dl className="divide-y divide-line">{([["Requests that became an agreed job", share(s.agreed, s.requests), `${s.agreed} of ${s.requests}`], ["Requests completed so far", share(s.finished, s.requests), `${s.finished} of ${s.requests}`], ["Quotations accepted", share(s.quotes_accepted, s.quotes_sent), `${s.quotes_accepted} of ${s.quotes_sent}`], ["Usual time to a first quotation", s.quote_hours == null ? "No data yet" : s.quote_hours < 1 ? "Under 1 hour" : `${s.quote_hours} hours`, ""], ["Customers who asked for work", String(s.active_customers), ""], ["Average rating", s.rating == null ? "No data yet" : `${s.rating} of 5`, ""], ["Customers who came back (all time)", share(s.repeat_customers, s.served_customers), `${s.repeat_customers} of ${s.served_customers}`]] as [string, string, string][]).map(([k, v, h]) => <div key={k} className="flex items-baseline justify-between gap-4 py-2"><dt>{k}</dt><dd className="shrink-0 text-right font-extrabold">{v}{h && v !== "No data yet" && <span className="block text-xs font-normal text-ink-muted">{h}</span>}</dd></div>)}</dl></Card>
+        <Card id="cat" title="Most requested categories">{s.categories.length === 0 ? <p className="text-ink-muted">No requests in these dates.</p> : <ul className="space-y-3">{s.categories.map((c) => <li key={c.name}><div className="flex justify-between text-sm"><span>{c.name}</span><b>{c.n}</b></div><div className="mt-1 h-2 rounded-full bg-mint-100"><div className="h-2 rounded-full bg-forest-700" style={{ width: `${(c.n / most) * 100}%` }} /></div></li>)}</ul>}</Card></div>
+    </div>
+  );
 }

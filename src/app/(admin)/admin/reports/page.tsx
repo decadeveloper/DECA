@@ -1,0 +1,24 @@
+import Link from "next/link";
+import { btn, Card, Hide, Id, inp, More, Title } from "@/components/admin/parts";
+import { Notice } from "@/components/marketplace/notice";
+import { ActionForm } from "@/components/onboarding/action-form";
+import { Badge } from "@/components/ui/badge";
+import { when } from "@/components/workspace/ui";
+import { getReports } from "@/server/admin/console";
+import { closeChatReport, moderateReview } from "@/server/admin/console-actions";
+import { requireRole } from "@/server/auth/session";
+
+export const dynamic = "force-dynamic";
+export const metadata = { title: "Reports" };
+const Done = ({ s, yes, no }: { s: string; yes: string; no: string }) => <Badge tone={s === "upheld" ? "danger" : "neutral"}>{s === "upheld" ? yes : no}</Badge>;
+export default async function Page() {
+  await requireRole(["admin", "super_admin"]); const d = await getReports().catch((e) => { console.error(e); return null; }); if (!d) return <Notice title="We could not load reports">Please try again in a moment.</Notice>;
+  const Chat = ({ r }: { r: (typeof d.chats)[number] }) => <li className="space-y-2 py-4"><div className="flex flex-wrap items-start justify-between gap-2"><p className="min-w-0"><b>{d.names.get(r.conversations?.customer_id ?? "") ?? "Customer"} and {r.conversations?.professional_profiles?.display_name}</b><span className="block text-sm text-ink-muted">Reported by {d.names.get(r.reporter_id ?? "") ?? "one of them"} · {when(r.created_at)}</span></p>{r.status !== "open" && <Done s={r.status} yes="Rule broken" no="No rule broken" />}</div><p className="break-words">{r.reason}</p>{r.note && <p className="text-sm text-ink-muted">Decision: {r.note}</p>}
+    <Link prefetch={false} href={`/admin/chats/${r.conversation_id}`} className={btn}>Read the chat</Link>{r.status === "open" && <More label="Close this report"><ActionForm action={closeChatReport} submitLabel="Close report" className="max-w-xl space-y-3"><Id v={r.id} /><label className="block text-sm font-bold">Was a rule broken?<select name="upheld" className={inp}><option value="no">No</option><option value="yes">Yes</option></select></label><label className="block text-sm font-bold">What you decided (only the team sees this)<input name="note" required minLength={5} maxLength={500} className={inp} /></label><p className="text-sm text-ink-muted">To suspend someone, open their account from People.</p></ActionForm></More>}</li>;
+  const Review = ({ r }: { r: (typeof d.reviews)[number] }) => r.reviews && <li className="space-y-2 py-4"><div className="flex flex-wrap items-start justify-between gap-2"><p><b>{d.names.get(r.reviews.customer_id) ?? "Customer"} reviewed {r.reviews.professional_profiles?.display_name}</b><span className="block text-sm text-ink-muted">{r.reviews.rating_overall} of 5 · reported {when(r.created_at)}</span></p>{r.status !== "open" && <Done s={r.reviews.status === "hidden" ? "upheld" : "dismissed"} yes="Hidden" no="Visible" />}</div>{r.reviews.body && <blockquote className="whitespace-pre-line rounded-2xl bg-mint-50 p-3">{r.reviews.body}</blockquote>}<p className="text-sm"><b>Why it was reported:</b> {r.reason}</p>
+    <div className="flex flex-wrap items-start gap-4">{(r.status === "open" || r.reviews.status === "hidden") && <ActionForm action={moderateReview} submitLabel={r.status === "open" ? "Keep the review" : "Show it again"} className="space-y-2"><Id v={r.review_id} /><Hide name="hide" v="no" /></ActionForm>}{r.reviews.status !== "hidden" && <More label="Hide the review" danger><ActionForm action={moderateReview} submitLabel="Hide review" secondary className="space-y-3"><Id v={r.review_id} /><Hide name="hide" v="yes" /><label className="block text-sm font-bold">Reason (the customer sees this)<input name="note" required minLength={5} maxLength={500} className={inp} /></label></ActionForm></More>}</div></li>;
+  const part = <T extends { status: string }>(l: T[]): [T[], T[]] => [l.filter((x) => x.status === "open"), l.filter((x) => x.status !== "open")]; const [co, cd] = part(d.chats), [ro, rd] = part(d.reviews); const ul = "divide-y divide-line";
+  return <div className="space-y-6"><Title sub="Chats and reviews that someone asked DECA to look at.">Reports</Title>
+    <Card id="ch" title="Chats">{co.length === 0 ? <p className="text-ink-muted">No open reports.</p> : <ul className={ul}>{co.map((r) => <Chat key={r.id} r={r} />)}</ul>}{cd.length > 0 && <More label={`Closed (${cd.length})`}><ul className={ul}>{cd.map((r) => <Chat key={r.id} r={r} />)}</ul></More>}</Card>
+    <Card id="re" title="Reviews">{ro.length === 0 ? <p className="text-ink-muted">No open reports.</p> : <ul className={ul}>{ro.map((r) => <Review key={r.id} r={r} />)}</ul>}{rd.length > 0 && <More label={`Closed (${rd.length})`}><ul className={ul}>{rd.map((r) => <Review key={r.id} r={r} />)}</ul></More>}</Card></div>;
+}
