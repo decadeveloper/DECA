@@ -16,6 +16,17 @@ select * from (
   union all select 'customer functions exist (migration 0017) and are not callable by anon',
          exists (select 1 from pg_proc where proname = 'customer_booking_detail' and pronamespace = 'public'::regnamespace)
          and not has_function_privilege('anon','public.customer_dashboard()','execute') and not has_function_privilege('anon','public.customer_bookings(text,int,int)','execute')
+  union all select 'Stage 6 functions exist (migration 0018) and are not callable by anon',
+         (select count(distinct proname) from pg_proc where pronamespace = 'public'::regnamespace and proname in ('send_message','conversation_messages','inbox','save_quotation','schedule_job','post_job_update')) = 6
+         and not has_function_privilege('anon','public.send_message(uuid,uuid,text,jsonb)','execute') and not has_function_privilege('anon','public.inbox()','execute')
+  union all select 'people can only write plain text messages directly',
+         exists (select 1 from pg_policies where tablename = 'messages' and policyname = 'msg_insert' and with_check like '%event IS NULL%') and not has_table_privilege('authenticated','public.message_attachments','insert')
+  union all select 'live updates are on for messages',
+         exists (select 1 from pg_publication_tables where pubname = 'supabase_realtime' and tablename = 'messages')
+  union all select 'cities and LGAs loaded for every state (774 or more)',
+         (select count(*) from public.locations where level = 'city') >= 774
+  union all select 'job photo storage exists and is private',
+         exists (select 1 from storage.buckets where id = 'job-evidence' and not public)
   union all select 'draft quotations are hidden from customers (policy excludes drafts)',
          exists (select 1 from pg_policies where tablename = 'quotations' and policyname = 'quote_read' and qual like '%draft%')
   union all select 'RLS enabled on every public table',

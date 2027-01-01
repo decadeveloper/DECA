@@ -117,3 +117,6 @@ See docs/WORKSPACE.md. Routes `src/app/(professional)/workspace/*`; navigation `
 
 ## Stage 5: customer workspace
 See docs/CUSTOMER.md. Routes `src/app/(customer)/account/*`; logic and form schemas `src/lib/customer.ts` (unit tested); reads `src/server/customer/queries.ts`; writes `src/server/customer/actions.ts` (all through the user's own session, using the existing workflow functions). Migration 0017. The mobile bottom bar was removed from the public site.
+
+## Stage 6: marketplace workflows
+See docs/STAGE6.md. Migration 0018. Chat UI `src/components/chat/*` (logic in `src/lib/chat.ts`, live channel in `src/lib/supabase/live.ts`); jobs and quotations `src/components/jobs/*`, `src/server/jobs/*`, `src/lib/quotation.ts`; locations `src/components/use-locations.ts`, data in `supabase/data`.

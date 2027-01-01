@@ -103,7 +103,7 @@ begin
   perform t.check('outsider cannot post message', t.fails(t.try(c2,'authenticated', format('insert into public.messages(conversation_id,sender_id,body) values (%L,%L,''hi'')', v, c2))));
   perform t.check('cannot impersonate sender', t.fails(t.try(c1,'authenticated', format('insert into public.messages(conversation_id,sender_id,body) values (%L,%L,''hi'')', v, p1))));
   perform t.check('participant can message', t.try(c1,'authenticated', format('insert into public.messages(conversation_id,sender_id,body) values (%L,%L,''hello'')', v, c1)) = 'ok');
-  perform t.check('admin can read conversation', t.val(ad,'authenticated','select count(*)::text from public.messages') = '1');
+  perform t.check('admin can read conversation', t.val(ad,'authenticated','select count(*)::text from public.messages where kind = ''text''') = '1');
   perform t.check('dispute needs a booking participant', t.fails(t.try(c2,'authenticated', format('select public.raise_dispute(%L,''x'')', bid))));
   perform t.check('customer raises dispute on completed booking', t.try(c1,'authenticated', format('select public.raise_dispute(%L,''Work not finished'')', bid)) = 'ok');
   perform t.check('booking marked disputed', (select status::text from public.bookings where id = bid) = 'disputed');
@@ -114,7 +114,7 @@ begin
   perform t.try(ad,'authenticated', format('update public.profiles set status = ''suspended'' where id = %L', p1));
   perform t.check('suspended professional leaves discovery', t.val(null,'anon','select count(*)::text from public.public_professionals') = '0');
   perform t.check('discovery reference data is public', t.val(null,'anon','select count(*)::text from public.service_categories') = '18');
-  perform t.check('nigeria locations seeded (country + 37 states)', (select count(*) from public.locations) = 38);
+  perform t.check('nigeria locations seeded (country, 37 states, 774 LGAs)', (select count(*) from public.locations where level in ('country','state')) = 38 and (select count(*) from public.locations where level = 'city') = 774);
 end $$;
 select count(*) filter (where ok) as passed, count(*) filter (where not ok) as failed from t.results;
 select label as failed_check from t.results where not ok;

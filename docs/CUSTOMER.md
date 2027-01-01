@@ -12,7 +12,7 @@ Plain tabs along the top (Overview, Bookings, Saved, Messages, Profile). There i
 | Booking detail | Progress bar, the professional, the itemised quotation, history in plain language, progress notes, agreed amount, dispute status and outcome, review |
 | Decisions | Approve or decline a quotation; cancel while allowed; confirm the job is complete; report a problem; rate a completed job |
 | Saved | Professionals you saved (anyone no longer listed drops out) |
-| Messages | Conversation list with unread counts (reading and replying come in the next stage) |
+| Messages | Full chat with each professional (see STAGE6.md) |
 
 ## Fixes from your phone screenshot
 - Removed the dark bottom navigation bar on phones. A small menu button in the header replaces it.
@@ -27,5 +27,4 @@ Plain tabs along the top (Overview, Bookings, Saved, Messages, Profile). There i
 
 ## Honest limits
 - Payment is not active, so approved jobs show the agreed amount with a note instead of a pay button.
-- Customers cannot message yet, and professionals cannot yet build or send quotations from the UI (both are Stage 6). Until then quotations can only come from the database functions, so on a real project an end-to-end customer test needs a quotation created through SQL.
 - Nothing was rendered against a live Supabase.

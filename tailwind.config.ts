@@ -6,12 +6,12 @@ const config: Config = {
   theme: {
     extend: {
       colors: {
-        forest: { DEFAULT: "var(--c-forest)", 700: "var(--c-forest-700)", 900: "var(--c-forest-900)" },
-        mint: { DEFAULT: "var(--c-mint)", 100: "var(--c-mint-100)", 50: "var(--c-mint-50)" },
-        canvas: "var(--c-canvas)", surface: "var(--c-surface)",
-        ink: { DEFAULT: "var(--c-ink)", muted: "var(--c-ink-muted)" },
-        line: "var(--c-line)",
-        success: "var(--c-success)", warning: "var(--c-warning)", danger: "var(--c-danger)",
+        forest: { DEFAULT: "color-mix(in srgb, var(--c-forest) calc(<alpha-value> * 100%), transparent)", 700: "color-mix(in srgb, var(--c-forest-700) calc(<alpha-value> * 100%), transparent)", 900: "color-mix(in srgb, var(--c-forest-900) calc(<alpha-value> * 100%), transparent)" },
+        mint: { DEFAULT: "color-mix(in srgb, var(--c-mint) calc(<alpha-value> * 100%), transparent)", 100: "color-mix(in srgb, var(--c-mint-100) calc(<alpha-value> * 100%), transparent)", 50: "color-mix(in srgb, var(--c-mint-50) calc(<alpha-value> * 100%), transparent)" },
+        canvas: "color-mix(in srgb, var(--c-canvas) calc(<alpha-value> * 100%), transparent)", surface: "color-mix(in srgb, var(--c-surface) calc(<alpha-value> * 100%), transparent)",
+        ink: { DEFAULT: "color-mix(in srgb, var(--c-ink) calc(<alpha-value> * 100%), transparent)", muted: "color-mix(in srgb, var(--c-ink-muted) calc(<alpha-value> * 100%), transparent)" },
+        line: "color-mix(in srgb, var(--c-line) calc(<alpha-value> * 100%), transparent)",
+        success: "color-mix(in srgb, var(--c-success) calc(<alpha-value> * 100%), transparent)", warning: "color-mix(in srgb, var(--c-warning) calc(<alpha-value> * 100%), transparent)", danger: "color-mix(in srgb, var(--c-danger) calc(<alpha-value> * 100%), transparent)",
       },
       fontFamily: { sans: ["'Manrope Variable'", "system-ui", "sans-serif"] },
       borderRadius: { card: "1.5rem", control: "999px", sheet: "2rem" },

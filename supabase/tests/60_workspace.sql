@@ -55,8 +55,8 @@ begin
   -- messages
   select conversation_id into conv from public.bookings where id = b2;
   perform t.check('messages: customer writes', t.try(wc1,'authenticated', format('insert into public.messages(conversation_id,sender_id,body) values (%L,%L,''Hello''),(%L,%L,''Any update?'')', conv, wc1, conv, wc1)) = 'ok');
-  perform t.check('dashboard: unread messages', t.val(w1,'authenticated','select public.professional_dashboard() ->> ''unread_messages''') = '2');
-  perform t.check('messages: reading marks them read', t.try(w1,'authenticated', format('update public.conversation_participants set last_read_at = now() + interval ''1 second'' where conversation_id = %L and user_id = %L', conv, w1)) = 'ok'
+  perform t.check('dashboard: unread messages', t.val(w1,'authenticated','select public.professional_dashboard() ->> ''unread_messages''') = (select count(*)::text from public.messages where conversation_id in (select id from public.conversations where professional_id = q1) and sender_id <> w1) and (select count(*) from public.messages where conversation_id = conv and kind = 'text') = 2);
+  perform t.check('messages: reading marks them read', t.try(w1,'authenticated', format('update public.conversation_participants set last_read_at = clock_timestamp() where user_id = %L', w1)) = 'ok'
      and t.val(w1,'authenticated','select public.professional_dashboard() ->> ''unread_messages''') = '0');
 
   -- isolation
