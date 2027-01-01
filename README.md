@@ -20,3 +20,5 @@ Stage 6 (chat, quotations, jobs, reviews, locations): see docs/STAGE6.md.
 Stage 7 (payments, test money only): see docs/STAGE7.md.
 
 Stage 8 (admin dashboard): see docs/STAGE8.md.
+
+Stage 9 (testing and security): see docs/STAGE9.md.

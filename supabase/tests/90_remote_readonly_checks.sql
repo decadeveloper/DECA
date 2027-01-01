@@ -77,6 +77,10 @@ select * from (
          to_regprocedure('public.admin_stats(date,date)') is not null and not (has_function_privilege('anon','public.admin_stats(date,date)','execute') or has_function_privilege('anon','public.admin_open_chat(uuid,text)','execute') or has_function_privilege('authenticated','public._log(text,text,text,jsonb)','execute'))
   union all select 'Stage 8: case messages, reports and the activity log cannot be written directly',
          not (has_table_privilege('authenticated','public.dispute_messages','insert,update,delete') or has_table_privilege('authenticated','public.conversation_reports','insert,update,delete') or has_table_privilege('authenticated','public.admin_audit_logs','insert,update,delete'))
+  union all select 'Stage 9: two-step sign-in and limits are in place',
+         to_regprocedure('public.second_step_done()') is not null and to_regprocedure('public.allow_action(text,integer,integer)') is not null and not has_function_privilege('authenticated','public.allow_action(text,int,int)','execute') and exists (select 1 from pg_policies where schemaname = 'storage' and policyname = 'deca: upload limit')
+  union all select 'Stage 9: an administrator has set up two-step sign-in',
+         exists (select 1 from auth.mfa_factors f join public.profiles p on p.id = f.user_id where p.role in ('admin','super_admin') and f.status::text = 'verified')
   union all select 'reference data seeded (18 categories, 37+ locations, baseline requirements)',
          (select count(*) from public.service_categories) >= 18 and (select count(*) from public.locations) >= 38 and (select count(*) from public.verification_requirements where category_id is null) >= 2
   union all select 'policies configured with a version',

@@ -34,9 +34,9 @@ Status: Stage 1 foundation after review. Controls below are implemented in migra
 ## Assumptions and residual risks
 - **Internal flag.** Server functions raise a transaction-local flag (`deca.internal`) so triggers allow their own updates. Clients cannot call the flag setter, and PostgREST runs one RPC per transaction, so the flag cannot carry across client actions. Direct database connections are trusted (service role, migrations). The database tests reset the flag between simulated requests to model this.
 - **Service role is powerful.** It bypasses RLS and can delete evidence (needed for lawful erasure). Keep it server-only; never import `src/lib/supabase/service.ts` in client code (a unit test guards this).
-- **Admin accounts.** Admins can read verification files and conversations. Stage 8 must add access logging for file reads and MFA for admin sign-in.
+- **Admin accounts.** Admins can read verification files and conversations. Opening files and chats is logged, and two-step sign-in is required (Stages 8 and 9).
 - **Uploads.** MIME type and size limits are bucket-level; malware scanning and image sanitisation are not implemented.
-- **Rate limiting** is not implemented yet (sign-up, uploads, messages, webhooks).
+- **Rate limiting:** see Stage 9 additions.
 - **Storage policies** were tested against a stand-in `storage` schema, not Supabase's. Re-run `supabase/tests/20_hardening.sql` on a Supabase stack before relying on them.
 - **NDPA.** Consent text, retention periods and erasure procedures need legal review before real users are onboarded.
 - **Not exercised against real Supabase Auth:** email confirmation, password reset, session refresh and signed URLs have not run against a live project. See STAGE3.md acceptance scenarios.
@@ -59,4 +59,10 @@ Status: Stage 1 foundation after review. Controls below are implemented in migra
 - Opening a verification document or a private chat from the admin screens is logged. An administrator using the database API directly could still read these tables without a log entry, because the earlier read policies were kept.
 - A suspended account can no longer send messages, move bookings or open cases with a sign-in that has not expired.
 - Direct inserts into `dispute_evidence` were removed; `reply_dispute` checks each file.
-- **Still open: two-step sign-in (MFA) for administrators.** Planned for Stage 9. Until then, use long, unique passwords for admin accounts.
+
+## Stage 9 additions
+- **Two-step sign-in** is required for every administrator page and action. Once set up, the database also refuses administrator access to a password-only sign-in. An administrator who has not set it up yet is stopped by the app only, so set it up straight after deploying.
+- **Limits:** sign-in (8 tries per email and 40 in total, per connection, in 15 minutes), sign-up, password reset, 120 uploads an hour per person, plus the earlier limits on messages, requests, payments and case replies. Sign-in limits need `SUPABASE_SECRET_KEY`; without it they are skipped. Emails and addresses are scrambled before counting.
+- **Headers:** a content security policy blocks framing, plug-ins and forms that post elsewhere. Scripts are not restricted by it yet.
+- **Packages:** npm audit shows 0 known problems (1 January 2027).
+- Uploaded files are still not scanned for viruses.
