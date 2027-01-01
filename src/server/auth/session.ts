@@ -19,5 +19,7 @@ export async function requireRole(roles: UserRole[]): Promise<SessionUser> {
   const user = await getSessionUser();
   if (!user) redirect("/login");
   if (!roles.includes(user.role)) redirect(HOME_FOR_ROLE[user.role]);
+  // Administrators must pass the second step. The database checks it again for anyone who has set it up.
+  if (user.role === "admin" || user.role === "super_admin") { const { data } = await (await createClient()).auth.mfa.getAuthenticatorAssuranceLevel(); if (data?.currentLevel !== "aal2") redirect("/two-step"); }
   return user;
 }

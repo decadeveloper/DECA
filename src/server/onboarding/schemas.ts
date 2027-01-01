@@ -16,7 +16,7 @@ export const professionalProfileSchema = z.object({
   locationId: optUuid,
   displayName: z.string().trim().min(2, "Enter the name customers will see").max(80),
   headline: optText(120), bio: optText(2000),
-  yearsExperience: z.coerce.number({ invalid_type_error: "Enter years of experience" }).int().min(0).max(80),
+  yearsExperience: z.coerce.number("Enter years of experience").int().min(0).max(80),
   primaryCategoryId: uuid("Choose your main service category"),
 });
 export const businessSchema = z.object({

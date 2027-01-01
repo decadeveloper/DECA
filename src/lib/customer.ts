@@ -92,7 +92,7 @@ export const reviewSchema = z.object({
   body: z.preprocess(empty, z.string().trim().max(1000).optional()),
 });
 export const DISPUTE_REASONS = ["The professional did not show up", "Poor quality of work", "Work not finished", "Unexpected charges", "Other"] as const;
-export const disputeSchema = z.object({ bookingId: z.string().uuid(), reason: z.enum(DISPUTE_REASONS, { errorMap: () => ({ message: "Choose what went wrong" }) }), description: z.preprocess(empty, z.string().trim().max(2000).optional()) });
+export const disputeSchema = z.object({ bookingId: z.string().uuid(), reason: z.enum(DISPUTE_REASONS, "Choose what went wrong"), description: z.preprocess(empty, z.string().trim().max(2000).optional()) });
 /** Preferred date and time become a Lagos-time start. The time of day is also kept in the description. */
 export function preferredStart(date?: string, time?: string): string | null {
   if (!date) return null;

@@ -12,7 +12,7 @@ export const registerSchema = z.object({
   // Only these two roles can be chosen by a visitor. Admin roles are granted by a super admin.
   role: z.enum(["customer", "professional"]),
   locationId: z.string().uuid("Choose your state").optional().or(z.literal("").transform(() => undefined)),
-  privacyConsent: z.literal("on", { errorMap: () => ({ message: "You must accept the privacy policy to create an account" }) }),
+  privacyConsent: z.literal("on", "You must accept the privacy policy to create an account"),
   marketingConsent: z.literal("on").optional(),
 });
 export const forgotSchema = z.object({ email: z.string().trim().toLowerCase().email("Enter a valid email address") });

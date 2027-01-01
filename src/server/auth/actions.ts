@@ -4,8 +4,10 @@ import { createClient } from "@/lib/supabase/server";
 import { publicEnv } from "@/lib/env";
 import { HOME_FOR_ROLE, type UserRole } from "@/lib/domain";
 import { safeNext } from "@/lib/safe-redirect";
+import { allowed } from "./limits";
 import { forgotSchema, loginSchema, registerSchema, resetSchema } from "./schemas";
 
+const SLOW = "Too many attempts. Please wait a few minutes and try again.";
 export type FormState = { error?: string; notice?: string; fieldErrors?: Record<string, string>; ok?: boolean };
 
 function issues(error: import("zod").ZodError): FormState {
@@ -17,6 +19,7 @@ function issues(error: import("zod").ZodError): FormState {
 export async function signIn(_: FormState, form: FormData): Promise<FormState> {
   const parsed = loginSchema.safeParse(Object.fromEntries(form));
   if (!parsed.success) return { error: "Enter your email and password." };
+  if (!(await allowed("signin", parsed.data.email, 8, 40, 15))) return { error: SLOW };
   const supabase = await createClient();
   const { data, error } = await supabase.auth.signInWithPassword(parsed.data);
   // One generic message for unknown email, wrong password and unconfirmed email: no account enumeration.
@@ -29,6 +32,7 @@ export async function signIn(_: FormState, form: FormData): Promise<FormState> {
 export async function signUp(_: FormState, form: FormData): Promise<FormState> {
   const parsed = registerSchema.safeParse(Object.fromEntries(form));
   if (!parsed.success) return issues(parsed.error);
+  if (!(await allowed("signup", parsed.data.email, 5, 20, 60))) return { error: SLOW };
   const { email, password, fullName, phone, role, locationId, marketingConsent } = parsed.data;
   const supabase = await createClient();
   const { error } = await supabase.auth.signUp({
@@ -49,6 +53,7 @@ export async function requestPasswordReset(_: FormState, form: FormData): Promis
   const parsed = forgotSchema.safeParse(Object.fromEntries(form));
   if (!parsed.success) return issues(parsed.error);
   const supabase = await createClient();
+  if (!(await allowed("reset", parsed.data.email, 4, 20, 60))) return { notice: "If an account exists for that email, we have sent a reset link.", ok: true };   // same words, so it reveals nothing
   await supabase.auth.resetPasswordForEmail(parsed.data.email, { redirectTo: `${publicEnv().NEXT_PUBLIC_SITE_URL}/auth/callback?next=${encodeURIComponent("/reset-password")}` });
   return { notice: "If an account exists for that email, we have sent a reset link.", ok: true };
 }
