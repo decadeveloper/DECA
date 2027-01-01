@@ -18,7 +18,7 @@ export async function getOnboardingData(userId: string) {
   const [business, services, coverage, portfolio, availability, exceptions, documents, requirements, application, accepted, policies, location] = await Promise.all([
     pro?.business_id ? supabase.from("businesses").select("registered_name,registration_number,description,address_line,email,phone,year_established,website").eq("id", pro.business_id).maybeSingle() : { data: null },
     pid ? supabase.from("professional_services").select("id,name,category_id,pricing_type,price_minor,description").eq("professional_id", pid).is("deleted_at", null).order("created_at") : empty,
-    pid ? supabase.from("service_locations").select("id,travel_available,remote_available,locations(name,level,parent_id)").eq("professional_id", pid) : empty,
+    pid ? supabase.from("service_locations").select("id,travel_available,remote_available,locations(name,level,parent:parent_id(name))").eq("professional_id", pid) : empty,
     pid ? supabase.from("portfolio_items").select("id,title,description,completed_on,portfolio_media(id,storage_path,kind)").eq("professional_id", pid).is("deleted_at", null).order("created_at") : empty,
     pid ? supabase.from("professional_availability").select("weekday,start_time,end_time").eq("professional_id", pid).is("service_id", null) : empty,
     pid ? supabase.from("availability_exceptions").select("id,starts_on,ends_on,reason").eq("professional_id", pid).order("starts_on") : empty,
@@ -27,7 +27,7 @@ export async function getOnboardingData(userId: string) {
     pid ? supabase.from("verification_applications").select("id,status,decision_reason,submitted_at").eq("professional_id", pid).maybeSingle() : { data: null },
     supabase.from("policy_acceptances").select("policy_key,version").eq("user_id", userId),
     supabase.from("platform_settings").select("value").eq("key", "policies").maybeSingle(),
-    profile?.location_id ? supabase.from("locations").select("name").eq("id", profile.location_id).maybeSingle() : { data: null },
+    profile?.location_id ? supabase.rpc("location_label", { p_location: profile.location_id }) : { data: null },
   ]);
   type Doc = { id: string; requirement_id: string | null; file_name: string; review_status: string; review_note: string | null; uploaded_at: string | null };
   type Req = { id: string; kind: string; name: string; description: string | null; is_required: boolean };
@@ -44,12 +44,12 @@ export async function getOnboardingData(userId: string) {
   const acceptedNow = new Set(((accepted.data ?? []) as { policy_key: string; version: string }[]).filter((a) => a.version === policy.version).map((a) => a.policy_key));
   return {
     profile, pro, business: business.data as Record<string, string | number | null> | null, services: (services.data ?? []) as { id: string; name: string; category_id: string; pricing_type: string; price_minor: number | null; description: string | null }[],
-    coverage: (coverage.data ?? []) as unknown as { id: string; travel_available: boolean; remote_available: boolean; locations: { name: string; level: string } | null }[],
+    coverage: (coverage.data ?? []) as unknown as { id: string; travel_available: boolean; remote_available: boolean; locations: { name: string; level: string; parent: { name: string } | null } | null }[],
     portfolio: (portfolio.data ?? []) as unknown as { id: string; title: string; description: string | null; completed_on: string | null; portfolio_media: { id: string; storage_path: string; kind: string }[] }[],
     availability: (availability.data ?? []) as { weekday: number; start_time: string; end_time: string }[],
     exceptions: (exceptions.data ?? []) as { id: string; starts_on: string; ends_on: string; reason: string | null }[],
     docs, reqs, application: application.data as { id: string; status: string; decision_reason: string | null; submitted_at: string | null } | null, events: events as { event_type: string; message: string | null; created_at: string }[],
-    requiredPolicies: policy.professional_required ?? [], acceptedPolicies: acceptedNow, locationName: (location.data as { name: string } | null)?.name ?? null,
+    requiredPolicies: policy.professional_required ?? [], acceptedPolicies: acceptedNow, locationName: (location.data as string | null) ?? null,
     steps: stepStates(progress), status,
   };
 }

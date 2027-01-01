@@ -97,3 +97,41 @@ export async function getServiceForEdit(professionalId: string, id: string) {
   const { data } = await supabase.from("professional_services").select("id,name,category_id,subcategory_id,description,inclusions,exclusions,pricing_type,price_minor,minimum_charge_minor,additional_charges,duration_minutes").eq("id", id).eq("professional_id", professionalId).is("deleted_at", null).maybeSingle();
   return data as { id: string; name: string; category_id: string; subcategory_id: string | null; description: string | null; inclusions: string | null; exclusions: string | null; pricing_type: string; price_minor: number | null; minimum_charge_minor: number | null; additional_charges: string | null; duration_minutes: number | null } | null;
 }
+
+// ---------- Stage 6: one job in full, and the quotation builder ----------
+export type JobDetail = {
+  booking: Booking & { approved_changes_minor: number; cancel_reason: string | null; location_id: string | null }; customerName: string; place: string | null;
+  quotation: NonNullable<import("@/server/customer/queries").BookingDetail["quotation"]> | null;
+  events: { from_status: string | null; to_status: string; actor_role: string; note: string | null; created_at: string }[];
+  dispute: { reference: string; status: string; reason: string } | null;
+};
+export async function getJob(professionalId: string, id: string): Promise<JobDetail | null> {
+  const supabase = await createClient();
+  const { data: b } = await supabase.from("bookings").select(`${BOOKING_COLS},approved_changes_minor,cancel_reason,location_id`).eq("id", id).eq("professional_id", professionalId).maybeSingle();
+  if (!b) return null;
+  const booking = b as unknown as JobDetail["booking"];
+  const [names, place, quote, events, dispute] = await Promise.all([
+    partyNames([booking.customer_id]), booking.location_id ? supabase.rpc("location_label", { p_location: booking.location_id }) : Promise.resolve({ data: null }),
+    supabase.from("quotations").select("id,number,status,version,total_minor,currency,valid_until,job_description,scope_of_work,terms,estimated_completion_on,proposed_start,sent_at,items:quotation_items(kind,description,quantity,unit_price_minor,amount_minor)").eq("booking_id", id).order("version", { ascending: false }).limit(1).maybeSingle(),
+    supabase.from("booking_events").select("from_status,to_status,actor_role,note,created_at").eq("booking_id", id).order("created_at"),
+    supabase.from("disputes").select("reference,status,reason").eq("booking_id", id).order("created_at", { ascending: false }).limit(1).maybeSingle(),
+  ]);
+  return { booking, customerName: names.get(booking.customer_id) ?? "Customer", place: (place.data as string | null) ?? null, quotation: (quote.data as unknown as JobDetail["quotation"]) ?? null, events: (events.data ?? []) as JobDetail["events"], dispute: (dispute.data as JobDetail["dispute"]) ?? null };
+}
+export async function getQuoteContext(professionalId: string, q: { booking?: string; conversation?: string }): Promise<{ bookingId: string | null; conversationId: string; customerName: string; title: string; job: JobDetail | null } | null> {
+  const supabase = await createClient();
+  if (q.booking) { const job = await getJob(professionalId, q.booking); return job && job.booking.conversation_id ? { bookingId: job.booking.id, conversationId: job.booking.conversation_id, customerName: job.customerName, title: job.booking.title, job } : null; }
+  if (!q.conversation) return null;
+  const { data } = await supabase.from("conversations").select("id,customer_id").eq("id", q.conversation).eq("professional_id", professionalId).maybeSingle();
+  if (!data) return null;
+  return { bookingId: null, conversationId: data.id as string, customerName: (await partyNames([data.customer_id as string])).get(data.customer_id as string) ?? "Customer", title: "", job: null };
+}
+export type ProReview = { id: string; rating_overall: number; body: string | null; created_at: string; status: string; job: string; customerName: string; reply: string | null };
+export async function listReviews(professionalId: string): Promise<ProReview[]> {
+  const supabase = await createClient();
+  const { data, error } = await supabase.from("reviews").select("id,rating_overall,body,created_at,status,customer_id,bookings(title),review_responses(body)").eq("professional_id", professionalId).order("created_at", { ascending: false }).limit(100);
+  if (error) throw new Error(`reviews: ${error.message}`);
+  const rows = (data ?? []) as unknown as { id: string; rating_overall: number; body: string | null; created_at: string; status: string; customer_id: string; bookings: { title: string } | null; review_responses: { body: string } | { body: string }[] | null }[];
+  const names = await partyNames(rows.map((r) => r.customer_id));
+  return rows.map((r) => ({ id: r.id, rating_overall: r.rating_overall, body: r.body, created_at: r.created_at, status: r.status, job: r.bookings?.title ?? "Job", customerName: names.get(r.customer_id) ?? "Customer", reply: (Array.isArray(r.review_responses) ? r.review_responses[0]?.body : r.review_responses?.body) ?? null }));
+}

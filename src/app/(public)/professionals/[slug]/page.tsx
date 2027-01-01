@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Clock, MapPin } from "lucide-react";
+import { Clock, MapPin, MessageCircle } from "lucide-react";
 import { Avatar } from "@/components/marketplace/avatar";
 import { Notice } from "@/components/marketplace/notice";
 import { Rating } from "@/components/marketplace/rating";
@@ -12,6 +12,7 @@ import { isSupabaseConfigured } from "@/lib/env";
 import { publicMediaUrl } from "@/lib/media";
 import { priceLabel } from "@/lib/pricing";
 import { getSessionUser } from "@/server/auth/session";
+import { startChat } from "@/server/chat/actions";
 import { getProfessionalBySlug, getProfessionalDetail, getSavedIds } from "@/server/discovery/queries";
 
 type Props = { params: Promise<{ slug: string }> };
@@ -28,8 +29,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return { title: `${p.display_name}${p.primary_category_name ? `, ${p.primary_category_name}` : ""}`, description, openGraph: { title: p.display_name, description, type: "profile" } };
 }
 
-export default async function ProfessionalPage({ params }: Props) {
-  const { slug } = await params;
+export default async function ProfessionalPage({ params, searchParams }: Props & { searchParams: Promise<{ chat?: string }> }) {
+  const { slug } = await params; const chatFailed = (await searchParams).chat === "unavailable";
   if (!isSupabaseConfigured()) return <Notice title="The marketplace is not connected yet" />;
   if (!slugOk(slug)) notFound();
   let data;
@@ -52,6 +53,7 @@ export default async function ProfessionalPage({ params }: Props) {
   return (
     <article className="mx-auto max-w-6xl px-4 pt-6">
       <RecordView slug={p.slug} />
+      {chatFailed && <p role="alert" className="mb-4 rounded-2xl bg-danger/10 p-4 font-semibold text-danger">We could not open a chat right now. Please try again later.</p>}
       <header className="grid gap-6 rounded-sheet bg-gradient-to-br from-forest to-forest-700 p-6 text-white md:grid-cols-[auto_1fr_auto] md:items-center md:p-10">
         <Avatar name={p.display_name} path={p.avatar_path} className="h-24 w-24 text-3xl ring-4 ring-mint/40 md:h-32 md:w-32" />
         <div>
@@ -67,8 +69,8 @@ export default async function ProfessionalPage({ params }: Props) {
         </div>
         <div className="flex flex-col gap-3 md:w-56">
           {customerOrGuest && (user
-            ? <><Link href={`/account/request?pro=${p.slug}`} className={`${primary} bg-white text-forest`}>Request Service</Link><Link href={`/account/request?pro=${p.slug}`} className={`${primary} bg-mint/25 text-white ring-2 ring-inset ring-white/60`}>Contact Professional</Link><p className="text-xs text-mint">Describe the job and the professional replies with a quotation.</p></>
-            : <><Link href={`/login?next=${encodeURIComponent(`/account/request?pro=${p.slug}`)}`} className={`${primary} bg-white text-forest`}>Request Service</Link><Link href={`/login?next=${encodeURIComponent(`/account/request?pro=${p.slug}`)}`} className={`${primary} bg-mint/25 text-white ring-2 ring-inset ring-white/60`}>Contact Professional</Link></>)}
+            ? <><Link href={`/account/request?pro=${p.slug}`} className={`${primary} bg-white text-forest`}>Request a quotation</Link><form action={startChat}><input type="hidden" name="professionalId" value={p.id} /><input type="hidden" name="slug" value={p.slug} /><button className={`${primary} w-full gap-2 bg-mint/25 text-white ring-2 ring-inset ring-white/60`}><MessageCircle className="h-5 w-5" aria-hidden="true" />Message</button></form></>
+            : <><Link href={`/login?next=${encodeURIComponent(`/account/request?pro=${p.slug}`)}`} className={`${primary} bg-white text-forest`}>Request a quotation</Link><Link href={`/login?next=${next}`} className={`${primary} gap-2 bg-mint/25 text-white ring-2 ring-inset ring-white/60`}><MessageCircle className="h-5 w-5" aria-hidden="true" />Message</Link></>)}
           <div className="self-start"><SaveButton professionalId={p.id} slug={p.slug} saved={saved} user={user} /></div>
         </div>
       </header>

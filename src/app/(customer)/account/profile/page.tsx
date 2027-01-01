@@ -4,7 +4,7 @@ import { Avatar } from "@/components/marketplace/avatar";
 import { PublicImageUpload } from "@/components/onboarding/uploaders";
 import { createClient } from "@/lib/supabase/server";
 import { requireRole } from "@/server/auth/session";
-import { listLocations } from "@/server/discovery/queries";
+import { getLocationLabel, listLocations } from "@/server/discovery/queries";
 import { saveCustomerProfile } from "@/server/onboarding/actions";
 
 export const dynamic = "force-dynamic";
@@ -15,7 +15,7 @@ export default async function CustomerProfile() {
   const user = await requireRole(["customer"]);
   const supabase = await createClient();
   const [{ data: p }, states] = await Promise.all([supabase.from("profiles").select("full_name,phone,avatar_path,location_id,phone_verified_at").eq("id", user.id).maybeSingle(), listLocations(null)]);
-  const loc = p?.location_id ? (await supabase.from("locations").select("name").eq("id", p.location_id).maybeSingle()).data?.name : null;
+  const loc = p?.location_id ? await getLocationLabel(p.location_id) : null;
   return (
     <div className="max-w-xl space-y-6">
       <h1 className="text-3xl font-extrabold">Your profile</h1>

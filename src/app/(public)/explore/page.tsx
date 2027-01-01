@@ -27,7 +27,7 @@ export default async function Explore({ searchParams }: Props) {
     const effective = params.loc ? (location && location.id === params.loc ? location : { id: params.loc, label: (await getLocationLabel(params.loc)) ?? "Selected area" }) : null;
     const activeFilters = [params.q, params.category, params.sub, params.loc, params.rating, params.verified, params.years, params.maxPrice, params.avail].filter(Boolean).length;
     return (
-      <div className="mx-auto grid max-w-6xl gap-8 px-4 pt-6 lg:grid-cols-[18rem_1fr]">
+      <div className="mx-auto grid max-w-6xl gap-8 grid-cols-[minmax(0,1fr)] px-4 pt-6 lg:grid-cols-[18rem_minmax(0,1fr)]">
         <aside><CollapsibleFilters activeCount={activeFilters}><Filters params={params} categories={categories} states={states} location={effective} action="/explore" /></CollapsibleFilters></aside>
         <section aria-live="polite">
           <h1 className="text-3xl font-extrabold">{category ? category.name : "Explore professionals"}</h1>
