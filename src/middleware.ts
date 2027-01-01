@@ -29,6 +29,12 @@ export async function middleware(request: NextRequest) {
   }
   const { data: profile } = await supabase.from("profiles").select("role,status").eq("id", user.id).maybeSingle();
   const role = profile?.role as UserRole | undefined;
+  if (role && profile?.status !== "active") {   // suspended while signed in: end the session and explain, instead of bouncing between pages
+    await supabase.auth.signOut({ scope: "local" });
+    const out = NextResponse.redirect(new URL("/login?inactive=1", request.url));
+    for (const c of request.cookies.getAll()) if (c.name.startsWith("sb-")) out.cookies.set(c.name, "", { path: "/", maxAge: 0 });
+    return out;
+  }
   if (!role || profile?.status !== "active" || !rule.roles.includes(role)) {
     return NextResponse.redirect(new URL(role ? HOME_FOR_ROLE[role] : "/login", request.url));
   }

@@ -22,7 +22,7 @@ export async function signIn(_: FormState, form: FormData): Promise<FormState> {
   // One generic message for unknown email, wrong password and unconfirmed email: no account enumeration.
   if (error || !data.user) return { error: "Email or password is incorrect, or the email has not been confirmed yet." };
   const { data: p } = await supabase.from("profiles").select("role,status").eq("id", data.user.id).maybeSingle();
-  if (!p || p.status !== "active") { await supabase.auth.signOut(); return { error: "This account is not active. Contact DECA support." }; }
+  if (!p || p.status !== "active") { await supabase.auth.signOut(); return { error: "This account is not active. Write to support@getdeca.com.ng if you think this is a mistake." }; }
   redirect(safeNext(form.get("next"), HOME_FOR_ROLE[p.role as UserRole]));
 }
 

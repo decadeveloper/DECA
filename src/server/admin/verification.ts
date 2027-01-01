@@ -31,8 +31,8 @@ export async function decideApplicationAction(_: FormState, form: FormData): Pro
 export async function getAdminDocumentUrl(documentId: string): Promise<{ url: string } | { error: string }> {
   await requireRole([...ADMIN]);
   const supabase = await createClient();
-  const { data } = await supabase.from("professional_documents").select("storage_path").eq("id", documentId).maybeSingle();
+  const { data } = await supabase.rpc("admin_log_document", { p_document: documentId });   // also records who opened it
   if (!data) return { error: "Document not found." };
-  const s = await supabase.storage.from("verification-documents").createSignedUrl(data.storage_path, 60);
+  const s = await supabase.storage.from("verification-documents").createSignedUrl(data as string, 60);
   return s.error || !s.data ? { error: "Could not open the document." } : { url: s.data.signedUrl };
 }

@@ -66,6 +66,7 @@ export function describeBookingEvent(e: { actor_role: string; to_status: string;
     if (e.from_status) return `${who} declined the quotation${e.note ? `. ${e.note}` : ""}`;
     if (e.actor_role === "professional") return `${who} opened this job from the chat`;
   }
+  if (e.from_status === "disputed" && e.actor_role === "admin") return `DECA decided on the problem: ${e.to_status === "completed" ? "the job is complete" : e.to_status === "in_progress" ? "the work continues" : "the job is cancelled"}`;
   if (e.to_status === "in_progress" && e.from_status === "awaiting_customer_confirmation") return `${who} said the job is not finished yet${e.note ? `. ${e.note}` : ""}`;
   if (e.to_status === "awaiting_approval" && viewer === "professional") return "Update: waiting for the customer to decide";
   const sys = e.actor_role === "system";
