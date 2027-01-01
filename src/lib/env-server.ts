@@ -9,6 +9,9 @@ const serverSchema = z.object({
   PROTECTED_PAYMENTS_ENABLED: z.enum(["true", "false"]).default("false"),
 });
 
+/** True when the secret Supabase key is present. Features that need it switch themselves off when it is not. */
+export function hasServiceKey(): boolean { return !!(process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_SECRET_KEY); }
+
 export function serverEnv() {
   return serverSchema.parse({ ...process.env, SUPABASE_SERVICE_ROLE_KEY: process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_SECRET_KEY });
 }

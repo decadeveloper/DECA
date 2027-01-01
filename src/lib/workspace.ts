@@ -48,7 +48,7 @@ export function jobActionsFor(status: BookingStatus): JobAction[] {
     case "quotation_requested": return [{ to: "cancelled", label: "Decline enquiry", danger: true }];
     case "awaiting_approval": return [{ to: "cancelled", label: "Cancel", danger: true }];
     case "confirmed": return [{ to: "scheduled", label: "Schedule job" }, { to: "cancelled", label: "Cancel", danger: true }];
-    case "payment_secured": return [{ to: "scheduled", label: "Schedule job" }, { to: "in_progress", label: "Start job" }];
+    case "payment_secured": return [{ to: "scheduled", label: "Schedule job" }, { to: "in_progress", label: "Start job" }, { to: "cancelled", label: "Cancel", danger: true }];
     case "scheduled": return [{ to: "in_progress", label: "Start job" }, { to: "cancelled", label: "Cancel", danger: true }];
     case "in_progress": return [{ to: "awaiting_customer_confirmation", label: "Submit for customer confirmation" }];
     default: return [];

@@ -29,8 +29,8 @@ export const parseBookingGroup = (v: string | undefined): BookingGroup => BOOKIN
 export function customerActions(status: BookingStatus, o: { quoteStatus?: string | null; hasReview?: boolean; hasDispute?: boolean }) {
   return {
     approveOrReject: status === "awaiting_approval" && o.quoteStatus === "sent",
-    cancel: ["quotation_requested", "awaiting_approval", "confirmed", "awaiting_payment", "scheduled"].includes(status),
-    requestChange: ["confirmed", "awaiting_payment", "scheduled", "in_progress"].includes(status),
+    cancel: ["quotation_requested", "awaiting_approval", "confirmed", "awaiting_payment", "payment_secured", "scheduled"].includes(status),
+    requestChange: ["confirmed", "awaiting_payment", "payment_secured", "scheduled", "in_progress"].includes(status),
     confirmCompletion: status === "awaiting_customer_confirmation",
     reportProblem: ["payment_secured", "scheduled", "in_progress", "awaiting_customer_confirmation", "completed"].includes(status) && !o.hasDispute,
     review: status === "completed" && !o.hasReview,
@@ -56,7 +56,7 @@ const ACTOR = {
 } as const;
 const TO: Record<string, string> = {
   quotation_requested: "asked for a quotation", quotation_sent: "sent a quotation", awaiting_approval: "quotation is waiting for your decision", confirmed: "approved the quotation",
-  awaiting_payment: "payment is awaited", payment_secured: "payment was secured", scheduled: "scheduled the job", in_progress: "started the job",
+  awaiting_payment: "payment is awaited", payment_secured: "payment received", scheduled: "scheduled the job", in_progress: "started the job",
   awaiting_customer_confirmation: "marked the job ready for your confirmation", completed: "confirmed the job is complete", cancelled: "cancelled", disputed: "reported a problem", refunded: "refunded",
 };
 export function describeBookingEvent(e: { actor_role: string; to_status: string; from_status?: string | null; note?: string | null }, viewer: "customer" | "professional" = "customer"): string {
