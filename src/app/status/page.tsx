@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { requireRole } from "@/server/auth/session";
 import { isSupabaseConfigured } from "@/lib/env";
 import { createClient } from "@/lib/supabase/server";
 import { getPaymentProvider, protectedPaymentsEnabled } from "@/server/payments/registry";
@@ -19,6 +20,7 @@ async function readStatus() {
 }
 
 export default async function Home() {
+  await requireRole(["admin", "super_admin"]);      // shows how the system is set up, so it is not public
   const s = await readStatus();
   const pay = getPaymentProvider();
   const rows: [string, string][] = [
@@ -31,7 +33,7 @@ export default async function Home() {
   ];
   return (
     <main className="mx-auto max-w-2xl px-6 py-16">
-      <p className="text-sm font-bold text-forest-700">Stage 1 foundation</p>
+      <p className="text-sm font-bold text-forest-700">System status</p>
       <h1 className="mt-2 text-4xl font-extrabold tracking-tight">DECA</h1>
       <p className="mt-2 text-ink-muted">Good work starts with the right connection.</p>
       <dl className="mt-10 divide-y divide-line rounded-card bg-surface shadow-soft">
