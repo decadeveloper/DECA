@@ -11,7 +11,7 @@ import { VerificationBadges } from "./verification-badges";
 export function ProfessionalCard({ p, user, saved }: { p: ProfessionalCardData; user: SessionUser | null; saved: boolean }) {
   const name = p.business_name ?? p.display_name;
   return (
-    <article className="group relative flex gap-4 rounded-card bg-surface p-4 shadow-soft transition-shadow duration-200 ease-deca hover:shadow-lift">
+    <article className="group relative flex min-w-0 gap-4 rounded-card bg-surface p-4 shadow-soft transition-shadow duration-200 ease-deca hover:shadow-lift">
       <Avatar name={p.display_name} path={p.avatar_path} className="h-16 w-16 shrink-0 text-lg" />
       <div className="min-w-0 flex-1">
         {p.is_sponsored && <p className="mb-1 text-xs font-bold uppercase tracking-wide text-warning">Sponsored</p>}

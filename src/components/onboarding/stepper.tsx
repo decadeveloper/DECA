@@ -13,7 +13,7 @@ export function Stepper({ steps, current }: { steps: StepState[]; current: strin
           <li key={s.key}>
             <Link href={`/workspace/onboarding/${s.key}`} aria-current={s.key === current ? "step" : undefined}
               className={cn("flex h-11 items-center gap-2 whitespace-nowrap rounded-control px-4 text-sm font-bold", s.key === current ? "bg-forest text-white" : s.done ? "bg-mint text-forest" : "bg-surface text-ink-muted ring-1 ring-line")}>
-              {s.done ? <Check className="h-4 w-4" aria-label="Complete" /> : <span aria-hidden="true">{i + 1}</span>}{s.label}{!s.blocking && <span className="text-xs font-medium opacity-70">optional</span>}
+              {s.done ? <Check className="h-4 w-4" aria-label="Complete" /> : <span aria-hidden="true">{i + 1}</span>}{s.label}{!s.blocking && <span className="text-xs font-medium">optional</span>}
             </Link>
           </li>))}
       </ol>
