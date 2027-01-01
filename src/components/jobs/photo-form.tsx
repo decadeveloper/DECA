@@ -7,8 +7,8 @@ import { shrinkImage } from "@/lib/shrink-image";
 import { createClient } from "@/lib/supabase/client";
 import type { FormState } from "@/server/auth/actions";
 
-/** A note with optional photos for one job. Photos go to private storage that only the two people in the job can open. */
-export function PhotoForm({ bookingId, userId, action, submitLabel, label, placeholder, secondary }: { bookingId: string; userId: string; action: (p: FormState, f: FormData) => Promise<FormState>; submitLabel: string; label: string; placeholder: string; secondary?: boolean }) {
+/** A note with optional photos for one job (or one problem case: pass its id and bucket). Photos go to private storage that only the people involved and DECA can open. */
+export function PhotoForm({ bookingId, userId, action, submitLabel, label, placeholder, secondary, bucket = "job-evidence" }: { bucket?: "job-evidence" | "dispute-evidence"; bookingId: string; userId: string; action: (p: FormState, f: FormData) => Promise<FormState>; submitLabel: string; label: string; placeholder: string; secondary?: boolean }) {
   const [state, run, pending] = useActionState(action, {} as FormState); const input = useRef<HTMLInputElement>(null);
   const [photos, setPhotos] = useState<{ path: string; preview: string }[]>([]); const [busy, setBusy] = useState(false); const [err, setErr] = useState<string | null>(null);
   useEffect(() => { if (state.ok) setPhotos([]); }, [state]);
@@ -19,7 +19,7 @@ export function PhotoForm({ bookingId, userId, action, submitLabel, label, place
       const f = await shrinkImage(raw);
       if (!["image/jpeg", "image/png", "image/webp"].includes(f.type) || f.size > 10 * 1024 * 1024) { setErr("Use JPG, PNG or WebP photos up to 10 MB."); continue; }
       const path = `${bookingId}/${userId}/${crypto.randomUUID()}-${safeFileName(f.name, f.type)}`;
-      const up = await sb.storage.from("job-evidence").upload(path, f, { contentType: f.type, upsert: false });
+      const up = await sb.storage.from(bucket).upload(path, f, { contentType: f.type, upsert: false });
       if (up.error) { setErr("A photo did not upload. Check your connection and try again."); continue; }
       n += 1; setPhotos((p) => [...p, { path, preview: URL.createObjectURL(f) }]);
     }

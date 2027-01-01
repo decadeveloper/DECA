@@ -1,0 +1,17 @@
+import { Hide, Id, inp, More } from "@/components/admin/parts";
+import { ICON_NAMES } from "@/components/marketplace/category-icon";
+import { ActionForm } from "@/components/onboarding/action-form";
+import { Badge } from "@/components/ui/badge";
+import { REQUIREMENT_KINDS } from "@/lib/admin";
+import type { Category, Requirement } from "@/server/admin/console";
+import { saveRequirement } from "@/server/admin/console-actions";
+
+export const Tick = ({ name, label, on }: { name: string; label: string; on: boolean }) => <label className="flex min-h-11 items-center gap-3 text-sm font-bold"><input type="checkbox" name={name} defaultChecked={on} className="h-5 w-5 accent-[var(--c-forest)]" />{label}</label>;
+export function CategoryFields({ c }: { c?: Category }) {
+  return <><label className="block text-sm font-bold">Name<input name="name" required minLength={2} maxLength={60} defaultValue={c?.name} className={inp} /></label><label className="block text-sm font-bold">Short description<input name="description" maxLength={300} defaultValue={c?.description ?? ""} className={inp} /></label><div className="grid gap-3 sm:grid-cols-2"><label className="block text-sm font-bold">Icon<select name="icon" defaultValue={c?.icon ?? "briefcase"} className={inp}>{ICON_NAMES.map((i) => <option key={i} value={i}>{i.replace(/-/g, " ")}</option>)}</select></label><label className="block text-sm font-bold">Position in lists<input name="sort" type="number" min={0} max={999} defaultValue={c?.sort_order ?? 100} className={inp} /></label></div></>;
+}
+export function RequirementForm({ r, category }: { r?: Requirement; category?: string }) {
+  const form = <ActionForm action={saveRequirement} submitLabel={r ? "Save document" : "Add document"} secondary={!!r} className="max-w-xl space-y-3">{r && <Id v={r.id} />}{category && <Hide name="category" v={category} />}<label className="block text-sm font-bold">Document<input name="name" required minLength={3} maxLength={100} defaultValue={r?.name} className={inp} /></label><label className="block text-sm font-bold">Help text<input name="description" maxLength={300} defaultValue={r?.description ?? ""} className={inp} /></label><div className="grid gap-3 sm:grid-cols-2"><label className="block text-sm font-bold">Type<select name="kind" defaultValue={r?.kind ?? "certification"} className={inp}>{Object.entries(REQUIREMENT_KINDS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></label><label className="block text-sm font-bold">Who gives it<select name="who" defaultValue={r?.applies_to_account_type ?? "all"} className={inp}><option value="all">Everyone</option><option value="individual">Individuals</option><option value="business">Businesses</option></select></label></div><Tick name="required" label="Must be given before approval" on={r?.is_required ?? true} />{r && <Tick name="active" label="In use" on={r.is_active} />}</ActionForm>;
+  if (!r) return form;
+  return <><div className="flex flex-wrap items-center justify-between gap-2"><b>{r.name}</b><span className="flex gap-2"><Badge>{r.applies_to_account_type === "business" ? "Businesses" : r.applies_to_account_type === "individual" ? "Individuals" : "Everyone"}</Badge><Badge tone={!r.is_active ? "danger" : r.is_required ? "success" : "neutral"}>{!r.is_active ? "Off" : r.is_required ? "Required" : "Optional"}</Badge></span></div><More label="Edit">{form}</More></>;
+}

@@ -1,0 +1,23 @@
+import Link from "next/link";
+
+export const inp = "mt-1 h-12 w-full min-w-0 rounded-xl border-2 border-line bg-surface px-3 text-base font-normal"; export const area = "mt-1 w-full rounded-xl border-2 border-line bg-surface px-3 py-2 text-base font-normal"; export const card = "rounded-card bg-surface p-5 shadow-soft"; export const btn = "inline-flex h-12 items-center justify-center rounded-control px-5 font-bold text-forest ring-2 ring-inset ring-forest hover:bg-mint-100";
+export const Title = ({ children, sub }: { children: React.ReactNode; sub?: string }) => <header><h1 className="break-words text-3xl font-extrabold">{children}</h1>{sub && <p className="mt-1 text-ink-muted">{sub}</p>}</header>;
+export const Card = ({ id, title, children }: { id: string; title: string; children: React.ReactNode }) => <section aria-labelledby={id} className={card}><h2 id={id} className="mb-2 text-xl font-extrabold">{title}</h2>{children}</section>;
+export const Id = ({ v, name = "id" }: { v: string; name?: string }) => <input type="hidden" name={name} value={v} />;
+export const Hide = ({ name, v }: { name: string; v: string }) => <input type="hidden" name={name} value={v} />;
+export const More = ({ label, children, danger }: { label: string; children: React.ReactNode; danger?: boolean }) => <details><summary className={`flex min-h-11 cursor-pointer items-center text-sm font-bold underline ${danger ? "text-danger" : "text-forest"}`}>{label}</summary><div className="mt-2">{children}</div></details>;
+export const Facts = ({ rows }: { rows: [string, React.ReactNode][] }) => <dl className="divide-y divide-line">{rows.filter((r) => r[1] !== null && r[1] !== undefined && r[1] !== "").map(([k, v]) => <div key={k} className="flex justify-between gap-6 py-2"><dt className="shrink-0 text-ink-muted">{k}</dt><dd className="min-w-0 break-words text-right font-semibold">{v}</dd></div>)}</dl>;
+export function Tabs({ items, current, href }: { items: readonly { key: string; label: string }[]; current: string; href: (k: string) => string }) {
+  return <nav aria-label="Filter" className="flex flex-wrap gap-2">{items.map((v) => <Link key={v.key} href={href(v.key)} aria-current={v.key === current ? "page" : undefined} className={`inline-flex h-11 items-center rounded-control px-4 text-sm font-bold ${v.key === current ? "bg-forest text-white" : "bg-mint-100 text-forest"}`}>{v.label}</Link>)}</nav>;
+}
+export function Pager({ page, total, size, href }: { page: number; total: number; size: number; href: (n: number) => string }) {
+  const pages = Math.max(1, Math.ceil(total / size)); if (pages < 2) return null;
+  return <nav aria-label="Pages" className="flex items-center justify-between gap-3">{page > 1 ? <Link href={href(page - 1)} className={btn}>Previous</Link> : <span />}<span className="text-sm font-semibold text-ink-muted">Page {page} of {pages}</span>{page < pages ? <Link href={href(page + 1)} className={btn}>Next</Link> : <span />}</nav>;
+}
+/** One measure over time. Hover a bar, or open the table, for exact figures. */
+export function Bars({ title, rows, format = String }: { title: string; rows: { label: string; value: number }[]; format?: (n: number) => string }) {
+  const max = Math.max(...rows.map((r) => r.value), 0); const total = rows.reduce((n, r) => n + r.value, 0);
+  return <figure className={card}><figcaption className="flex items-baseline justify-between gap-3"><span className="font-extrabold">{title}</span><span className="text-sm text-ink-muted">Total {format(total)}</span></figcaption>
+    {max === 0 ? <p className="grid h-36 place-items-center text-sm text-ink-muted">Nothing in these dates.</p> : <><div aria-hidden="true" className="mt-4 flex h-36 items-end gap-0.5 border-b border-line">{rows.map((r) => <div key={r.label} title={`${r.label}: ${format(r.value)}`} className="flex h-full min-w-0 flex-1 items-end hover:bg-mint-50"><div className="w-full rounded-t bg-forest-700" style={{ height: `${(r.value / max) * 100}%`, minHeight: r.value ? 3 : 0 }} /></div>)}</div><p aria-hidden="true" className="mt-1 flex justify-between text-xs text-ink-muted"><span>{rows[0]?.label}</span><span>Highest {format(max)}</span><span>{rows.at(-1)?.label}</span></p></>}
+    <details className="mt-2"><summary className="flex h-11 cursor-pointer items-center text-sm font-bold text-forest underline">Show figures</summary><div className="max-h-60 overflow-auto"><table className="w-full text-sm"><caption className="sr-only">{title}</caption><tbody>{rows.map((r) => <tr key={r.label} className="border-t border-line"><th scope="row" className="py-1 text-left font-normal">{r.label}</th><td className="text-right font-semibold">{format(r.value)}</td></tr>)}</tbody></table></div></details></figure>;
+}
