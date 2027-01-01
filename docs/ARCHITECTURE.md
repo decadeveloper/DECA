@@ -120,3 +120,6 @@ See docs/CUSTOMER.md. Routes `src/app/(customer)/account/*`; logic and form sche
 
 ## Stage 6: marketplace workflows
 See docs/STAGE6.md. Migration 0018. Chat UI `src/components/chat/*` (logic in `src/lib/chat.ts`, live channel in `src/lib/supabase/live.ts`); jobs and quotations `src/components/jobs/*`, `src/server/jobs/*`, `src/lib/quotation.ts`; locations `src/components/use-locations.ts`, data in `supabase/data`.
+
+## Stage 7: payments
+See docs/STAGE7.md. Migration 0019. All provider calls and the secret key are used only from `src/server/payments/service.ts`; screens are `src/components/payments`, `/account/payments`, `/workspace/earnings`, `/admin/payments`.

@@ -67,6 +67,12 @@ select * from (
          exists (select 1 from pg_trigger where tgname = 'on_auth_user_created' and tgrelid = 'auth.users'::regclass)
   union all select 'protected payments are OFF',
          not public.protected_payments_enabled()
+  union all select 'Stage 7: payment functions are server only',
+         not (has_function_privilege('authenticated','public.confirm_payment(text,text,bigint,text,boolean,timestamptz,bigint,text)','execute') or has_function_privilege('authenticated','public.begin_payment(uuid,uuid,text,boolean)','execute') or has_function_privilege('authenticated','public.finish_refund(text,text,bigint)','execute') or has_function_privilege('anon','public.booking_payment_summary(uuid)','execute'))
+  union all select 'Stage 7: real-money payments are OFF',
+         not public.live_payments_enabled()
+  union all select 'Stage 7: signed-in users cannot write payments, refunds or bank accounts',
+         not (has_table_privilege('authenticated','public.payment_transactions','insert,update,delete') or has_table_privilege('authenticated','public.refunds','insert,update,delete') or has_table_privilege('authenticated','public.payout_accounts','insert,update,delete'))
   union all select 'reference data seeded (18 categories, 37+ locations, baseline requirements)',
          (select count(*) from public.service_categories) >= 18 and (select count(*) from public.locations) >= 38 and (select count(*) from public.verification_requirements where category_id is null) >= 2
   union all select 'policies configured with a version',

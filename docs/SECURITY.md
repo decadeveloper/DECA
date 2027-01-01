@@ -47,3 +47,9 @@ Status: Stage 1 foundation after review. Controls below are implemented in migra
 - **Workspace:** dashboard and customer functions never expose other professionals' data or customers' contact details (tested). Customer notes are private to their author. Sensitive profile changes after approval unlist the profile until an administrator decides again (tested).
 
 - **Customer workspace:** customers can no longer read a professional's draft quotations (policy fix, tested). Customer functions only return the caller's own bookings and refuse other customers, professionals and anonymous visitors (tested). Request volume is limited per professional and per day.
+
+## Stage 7 additions
+- Payment status is written only by server-only database functions, after our server has asked Paystack. Amount, currency and test/live are compared with the stored payment.
+- Live keys are refused by the app, and live payments are refused by the database, until both switches are turned on deliberately.
+- Webhook bodies are stored without card, name or email details. Bank account numbers are passed to Paystack and never stored: only the last 4 digits are.
+- Two open risks: payouts are calculated but not sent, and the integration has been exercised against a stand-in for Paystack, not Paystack itself.
