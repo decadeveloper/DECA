@@ -23,7 +23,7 @@ export default async function Account() {
       <section aria-label="Summary" className="grid grid-cols-2 gap-4 md:grid-cols-4"><Metric label="Open requests" value={dash.requests_open ?? 0} href="/account/bookings" /><Metric label="Upcoming" value={dash.upcoming ?? 0} href="/account/bookings" /><Metric label="In progress" value={(dash.in_progress ?? 0) + (dash.to_confirm ?? 0)} href="/account/bookings" /><Metric label="Completed" value={dash.completed ?? 0} href="/account/bookings?group=completed" /></section>
       <section aria-labelledby="recent"><div className="mb-3 flex items-end justify-between"><h2 id="recent" className="text-xl font-extrabold">Active bookings</h2><Link href="/account/bookings" className="text-sm font-bold text-forest">View all</Link></div>
         {recent.rows.length === 0 ? <Notice title="No active bookings" action={{ href: "/explore", label: "Find a professional" }}>Browse verified professionals and send a request. They reply with a quotation.</Notice> : <ul className="space-y-3">{recent.rows.map((b) => <BookingCard key={b.id} b={b} />)}</ul>}</section>
-      <p className="text-sm text-ink-muted"><Link href="/account/saved" className="font-bold text-forest underline">{dash.saved ?? 0} saved professional{(dash.saved ?? 0) === 1 ? "" : "s"}</Link></p>
+      <p className="text-sm text-ink-muted"><Link href="/account/saved" className="font-bold text-forest underline">{dash.saved ?? 0} saved professional{(dash.saved ?? 0) === 1 ? "" : "s"}</Link> · <Link href="/account/payments" className="font-bold text-forest underline">Payments and receipts</Link></p>
     </div>
   );
 }

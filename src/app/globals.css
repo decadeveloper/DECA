@@ -14,3 +14,4 @@ html { -webkit-text-size-adjust: 100%; }
 body { @apply bg-canvas text-ink font-sans antialiased; }
 :focus-visible { outline: 3px solid var(--c-forest-700); outline-offset: 2px; }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+@media print { header, aside, nav { display: none !important; } body { background: #fff; } }

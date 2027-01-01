@@ -1,0 +1,46 @@
+import Link from "next/link";
+import { Notice } from "@/components/marketplace/notice";
+import { ActionForm } from "@/components/onboarding/action-form";
+import { Badge } from "@/components/ui/badge";
+import { when } from "@/components/workspace/ui";
+import { formatMoney } from "@/lib/money";
+import { BOOKING_LABEL, type BookingStatus } from "@/lib/domain";
+import { bpsToPercent, PAYMENT_LABEL, REFUND_LABEL, tone, type RefundStatus } from "@/lib/payments";
+import { requireRole } from "@/server/auth/session";
+import { checkOpenPayments, clearAlerts, decideRefund, recheckRefund, resendRefund, saveRates } from "@/server/payments/actions";
+import { ADMIN_VIEWS, adminPayments, type AdminRefund } from "@/server/payments/queries";
+import { paymentsReady } from "@/server/payments/service";
+
+export const dynamic = "force-dynamic";
+export const maxDuration = 60;
+export const metadata = { title: "Payments" };
+const card = "rounded-card bg-surface p-5 shadow-soft"; const inp = "mt-1 h-12 w-full rounded-xl border-2 border-line bg-surface px-3 text-base font-normal"; const h2 = "text-xl font-extrabold";
+const Id = ({ v }: { v: string }) => <input type="hidden" name="id" value={v} />;
+function Refund({ r }: { r: AdminRefund }) {
+  const cur = r.payment_transactions?.currency ?? "NGN";
+  return <li className="space-y-3 py-4"><div className="flex flex-wrap items-start justify-between gap-2"><div className="min-w-0"><p className="font-bold">{formatMoney(r.amount_minor, cur)} of {formatMoney(r.payment_transactions?.amount_minor ?? 0, cur)} · {r.bookings?.title}</p><p className="text-sm text-ink-muted">{r.bookings?.reference} · booking {(r.bookings ? BOOKING_LABEL[r.bookings.status as BookingStatus] : "").toLowerCase()} · {when(r.created_at)}</p></div><span className="flex gap-2">{r.payment_transactions?.is_sandbox && <Badge tone="warning">Test</Badge>}<Badge tone={tone(r.status)}>{REFUND_LABEL[r.status as RefundStatus] ?? r.status}</Badge></span></div>
+    <p>{r.reason}</p>{r.problem && <p className="rounded-xl bg-danger/10 p-2 text-sm font-semibold">{r.problem}</p>}{r.note && <p className="text-sm text-ink-muted">Note: {r.note}</p>}
+    {r.status === "requested" && <div className="grid gap-4 sm:grid-cols-2"><ActionForm action={decideRefund} submitLabel="Approve and send" className="space-y-2"><Id v={r.id} /><input type="hidden" name="answer" value="yes" /></ActionForm><details><summary className="flex h-11 cursor-pointer items-center text-sm font-bold text-danger underline">Turn down</summary><ActionForm action={decideRefund} submitLabel="Turn down" secondary className="space-y-2"><Id v={r.id} /><input type="hidden" name="answer" value="no" /><label className="block text-sm font-bold">Reason (the customer sees this)<input name="note" required minLength={5} maxLength={500} className={inp} /></label></ActionForm></details></div>}
+    {r.status === "approved" && <ActionForm action={resendRefund} submitLabel="Send refund" className="space-y-2"><Id v={r.id} /></ActionForm>}
+    {r.status === "processing" && <ActionForm action={recheckRefund} submitLabel="Check with Paystack" secondary className="space-y-2"><Id v={r.id} /></ActionForm>}</li>;
+}
+export default async function Page({ searchParams }: { searchParams: Promise<{ show?: string }> }) {
+  const user = await requireRole(["admin", "super_admin"]); const sp = await searchParams; const view = ADMIN_VIEWS.find((v) => v.key === sp.show)?.key ?? "all";
+  const p = paymentsReady(); const d = await adminPayments(view, user.id).catch((e) => { console.error("admin payments", e); return null; });
+  if (!d) return <Notice title="We could not load payments">Check that the Stage 7 database update has been run, then refresh.</Notice>;
+  const pct = (b: number | null) => (b == null ? "Not set" : `${bpsToPercent(b)}%`);
+  return (
+    <div className="space-y-8"><header className="flex flex-wrap items-end justify-between gap-3"><div><h1 className="text-3xl font-extrabold">Payments</h1><p className="mt-1 text-ink-muted">Payments, refunds and what professionals have earned.</p></div>{p.ready ? <Badge tone={p.sandbox ? "warning" : "success"}>{p.sandbox ? "Test mode" : "Live"}</Badge> : <Badge tone="danger">Switched off</Badge>}</header>
+      {!p.ready && <p className="rounded-2xl bg-danger/10 p-4 font-semibold">Customers cannot pay yet: {p.reason}.</p>}
+      {p.ready && d.rates.commission == null && <p className="rounded-2xl bg-warning/10 p-4 font-semibold">No commission is set, so DECA earns nothing on new payments. A super admin can set it below.</p>}
+      {d.alerts.length > 0 && <section aria-labelledby="al" className={card}><h2 id="al" className={h2}>Alerts</h2><ul className="my-3 divide-y divide-line">{d.alerts.map((a) => <li key={a.id} className="py-2"><b>{a.title}</b><span className="block break-words text-sm text-ink-muted">{a.body} · {when(a.created_at)}</span></li>)}</ul><ActionForm action={clearAlerts} submitLabel="Clear alerts" secondary className="space-y-2"><span /></ActionForm></section>}
+      <section aria-labelledby="rf" className={card}><h2 id="rf" className={h2}>Refunds to handle</h2>{d.refunds.length === 0 ? <p className="mt-2 text-ink-muted">Nothing is waiting.</p> : <ul className="divide-y divide-line">{d.refunds.map((r) => <Refund key={r.id} r={r} />)}</ul>}{d.closedRefunds.length > 0 && <details className="mt-2"><summary className="flex h-11 cursor-pointer items-center text-sm font-bold text-forest underline">Recently finished</summary><ul className="divide-y divide-line">{d.closedRefunds.map((r) => <Refund key={r.id} r={r} />)}</ul></details>}</section>
+      <section aria-labelledby="tx" className={card}><h2 id="tx" className={h2}>Payments</h2><nav aria-label="Filter payments" className="my-3 flex flex-wrap gap-2">{ADMIN_VIEWS.map((v) => <Link key={v.key} href={`/admin/payments?show=${v.key}`} aria-current={v.key === view ? "page" : undefined} className={`inline-flex h-11 items-center rounded-control px-4 text-sm font-bold ${v.key === view ? "bg-forest text-white" : "bg-mint-100 text-forest"}`}>{v.label}</Link>)}</nav>
+        {d.transactions.length === 0 ? <p className="text-ink-muted">No payments here.</p> : <ul className="divide-y divide-line">{d.transactions.map((t) => <li key={t.id} className="flex flex-wrap items-center justify-between gap-2 py-3"><div className="min-w-0"><p className="truncate font-bold">{t.bookings?.title} · {t.professional_profiles?.display_name}</p><p className="break-all text-xs text-ink-muted">{when(t.created_at)} · {t.provider_reference}</p>{t.problem && <p className="text-sm font-semibold text-danger">{t.problem}</p>}</div><span className="flex items-center gap-2"><b>{formatMoney(t.amount_minor, t.currency)}</b>{t.is_sandbox && <Badge tone="warning">Test</Badge>}<Badge tone={tone(t.status)}>{PAYMENT_LABEL[t.status] ?? t.status}</Badge></span></li>)}</ul>}
+        {p.ready && <div className="mt-4 border-t border-line pt-4"><p className="mb-2 text-sm text-ink-muted">Ask Paystack about payments from the last 3 days that never finished.</p><ActionForm action={checkOpenPayments} submitLabel="Check unfinished payments" secondary className="space-y-2"><span /></ActionForm></div>}</section>
+      <section aria-labelledby="ow" className={card}><h2 id="ow" className={h2}>Earned by professionals</h2><p className="mt-1 text-sm text-ink-muted">Worked out from completed jobs. DECA does not send payouts yet.</p>{d.payables.length === 0 ? <p className="mt-2 text-ink-muted">Nothing yet.</p> : <ul className="mt-2 divide-y divide-line">{d.payables.map((x) => <li key={x.professional_id} className="flex flex-wrap justify-between gap-2 py-3"><span><b>{x.display_name}</b><span className="block text-sm text-ink-muted">{x.has_account ? "Bank account added" : "No bank account yet"}</span></span><b>{formatMoney(x.owed_minor)}</b></li>)}</ul>}</section>
+      <section aria-labelledby="rt" className={card}><h2 id="rt" className={h2}>Rates</h2>{user.role !== "super_admin" ? <p className="mt-2">Commission: <b>{pct(d.rates.commission)}</b>. Customer service fee: <b>{pct(d.rates.fee)}</b>. Only a super admin can change these.</p> :
+        <ActionForm action={saveRates} submitLabel="Save rates" className="mt-3 space-y-4"><div className="grid gap-4 sm:grid-cols-2"><label className="text-sm font-bold">DECA commission (%)<input name="commission" inputMode="decimal" defaultValue={bpsToPercent(d.rates.commission)} placeholder="Not set" className={inp} /><span className="font-normal text-ink-muted">Taken from the professional&apos;s price</span></label><label className="text-sm font-bold">Customer service fee (%)<input name="fee" inputMode="decimal" defaultValue={bpsToPercent(d.rates.fee)} placeholder="Not set" className={inp} /><span className="font-normal text-ink-muted">Added on top of the price</span></label></div><details><summary className="flex h-11 cursor-pointer items-center text-sm font-bold text-forest underline">Different commission for some categories</summary><div className="grid gap-3 sm:grid-cols-2">{d.categories.map((c) => <label key={c.slug} className="text-sm font-bold">{c.name}<input name={`cat:${c.slug}`} inputMode="decimal" defaultValue={bpsToPercent(d.rates.byCategory[c.slug])} placeholder="Same as above" className={inp} /></label>)}</div></details></ActionForm>}</section>
+    </div>
+  );
+}

@@ -13,6 +13,8 @@ import { JOB_NOTE_STATUSES, jobActionsFor } from "@/lib/workspace";
 import { finishJob, postUpdate, scheduleJob, withdrawQuotation } from "@/server/jobs/actions";
 import { getJobExtras, markBookingSeen } from "@/server/jobs/queries";
 import { updateJobStatus } from "@/server/workspace/actions";
+import { PaidStatus } from "@/components/payments/parts";
+import { getPaymentSummary } from "@/server/payments/queries";
 import { getJob, requireProfessional } from "@/server/workspace/queries";
 
 export const dynamic = "force-dynamic";
@@ -22,7 +24,7 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
   const { user, professionalId } = await requireProfessional(); const { id } = await params;
   if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)) notFound();
   const d = await getJob(professionalId, id); if (!d) notFound();
-  const [x] = await Promise.all([getJobExtras(id, user.id), markBookingSeen(id, user.id)]); const b = d.booking; const status = b.status as BookingStatus; const now = new Date().toISOString(); const q = d.quotation;
+  const [x, money] = await Promise.all([getJobExtras(id, user.id), getPaymentSummary(id), markBookingSeen(id, user.id)]); const b = d.booking; const status = b.status as BookingStatus; const now = new Date().toISOString(); const q = d.quotation;
   const actions = jobActionsFor(status); const start = status === "scheduled" || status === "payment_secured" ? actions.find((a) => a.to === "in_progress") : undefined; const cancel = actions.find((a) => a.danger);
   const canSchedule = ["confirmed", "payment_secured", "scheduled"].includes(status); const agreed = b.agreed_amount_minor == null ? null : b.agreed_amount_minor + x.approvedChangesMinor;
   return (
@@ -41,7 +43,8 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
       {status === "in_progress" && <section aria-labelledby="fin" className="rounded-card bg-mint-50 p-5 ring-1 ring-line"><h2 id="fin" className="text-xl font-extrabold">Finished the work?</h2><p className="mb-3 mt-1 text-sm text-ink-muted">Add a short note or photos. The customer then confirms the job is complete.</p><PhotoForm bookingId={b.id} userId={user.id} action={finishJob} submitLabel="Work is finished" label="Note for the customer" placeholder="e.g. Tap replaced and tested" /></section>}
       {status === "awaiting_customer_confirmation" && <p role="status" className="rounded-2xl bg-mint-50 p-4 font-semibold">Waiting for the customer to confirm the job is complete.</p>}
       {agreed != null && <p className="rounded-2xl bg-mint-50 p-4"><b>Agreed amount:</b> {formatMoney(agreed, b.currency)}{x.approvedChangesMinor !== 0 && <span className="text-sm text-ink-muted"> (original {formatMoney(b.agreed_amount_minor!, b.currency)}, changes {x.approvedChangesMinor > 0 ? "+" : "-"}{formatMoney(Math.abs(x.approvedChangesMinor), b.currency)})</span>}</p>}
-      {b.agreed_amount_minor != null && <Changes list={x.changes} bookingId={b.id} currency={b.currency} other={d.customerName} canAsk={["confirmed", "awaiting_payment", "scheduled", "in_progress"].includes(status)} />}
+      {money && agreed != null && <PaidStatus s={money} />}
+      {b.agreed_amount_minor != null && <Changes list={x.changes} bookingId={b.id} currency={b.currency} other={d.customerName} canAsk={["confirmed", "awaiting_payment", "payment_secured", "scheduled", "in_progress"].includes(status)} />}
       <section aria-labelledby="req" className={card}><h2 id="req" className="text-xl font-extrabold">The request</h2>{b.description ? <p className="mt-2 whitespace-pre-line">{b.description}</p> : <p className="mt-2 text-ink-muted">Agreed in the chat.</p>}{(x.place || b.address_text) && <p className="mt-2 text-sm text-ink-muted">Location: {[b.address_text, x.place].filter(Boolean).join(", ")}</p>}</section>
       {q && <QuoteView q={q} professional />}
       {q?.status === "draft" && <p className="text-sm font-semibold text-ink-muted">This quotation is a draft. The customer cannot see it.</p>}
